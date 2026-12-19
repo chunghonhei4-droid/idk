@@ -1,0 +1,1846 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>股票模擬器 Stock Simulator</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#eef1f5; --panel:#ffffff; --panel2:#f6f8fa; --ink:#14202e; --muted:#5b6b7c;
+  --line:#d8e0e8; --accent:#b7791f; --accent-ink:#7a520d;
+  --up:#d92d20; --down:#07804f; --up-bg:#fdecea; --down-bg:#e6f4ec;
+  --btn:#14202e; --btn-ink:#ffffff; --chip:#e8edf2; --warn-bg:#fff4d6; --warn-ink:#7a520d;
+  --chart-grid:#e2e8ef; --shadow:0 1px 3px rgba(20,32,46,.10);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0c1219; --panel:#141e29; --panel2:#101823; --ink:#e8eef4; --muted:#93a5b8;
+    --line:#263445; --accent:#e0a83c; --accent-ink:#f2c66d;
+    --up:#ff6b5e; --down:#3ecf8e; --up-bg:#3a1d1a; --down-bg:#123327;
+    --btn:#e8eef4; --btn-ink:#101823; --chip:#1d2a3a; --warn-bg:#3a2f12; --warn-ink:#f2c66d;
+    --chart-grid:#223144; --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang HK","PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  font-size:15px;line-height:1.45;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .down{color:var(--down)} .muted{color:var(--muted)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 12px 40px}
+
+/* header */
+header{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line)}
+.hbar{max-width:1080px;margin:0 auto;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hbar h1{font-size:19px;margin:0;letter-spacing:.02em;white-space:nowrap}
+.hbar h1 .sub{font-size:12px;color:var(--muted);font-weight:500;margin-left:6px}
+.status{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--chip);white-space:nowrap}
+.status.open{background:var(--up-bg);color:var(--up);font-weight:700}
+.status.closed{background:var(--chip);color:var(--muted)}
+.clock{font-size:13px;color:var(--muted);white-space:nowrap}
+.langtog{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.langtog button{border:0;background:transparent;padding:8px 16px;min-height:38px;font-weight:600;color:var(--muted)}
+.langtog button.on{background:var(--btn);color:var(--btn-ink)}
+
+/* tabs */
+.tabs{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap}
+.tabs button{flex:1 1 100px;min-height:44px;border:1px solid var(--line);background:var(--panel);
+  border-radius:10px;font-weight:700;font-size:15px;color:var(--muted)}
+.tabs button.on{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+
+/* summary strip */
+.summary{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.summary .cell{min-width:96px}
+.summary .lab{font-size:12px;color:var(--muted)}
+.summary .val{font-size:19px;font-weight:800}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.controls .group{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.controls .glab{font-size:12.5px;color:var(--muted);margin-right:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:8px 12px;min-height:40px;min-width:44px;font-weight:600;color:var(--muted);font-size:14px}
+.seg button.on{background:var(--btn);color:var(--btn-ink)}
+select.diff{min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:6px 10px;font-weight:700}
+.btn{min-height:44px;padding:9px 18px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);font-weight:700;font-size:15px}
+.btn.primary{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{min-height:38px;padding:6px 12px;font-size:13.5px}
+.note{font-size:13px;color:var(--muted)}
+.reset-note{background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:9px 13px;
+  font-size:13.5px;margin:10px 0;font-weight:600}
+
+/* company list */
+.clist{display:grid;grid-template-columns:1fr;gap:8px;margin-top:4px}
+@media(min-width:720px){.clist{grid-template-columns:1fr 1fr}}
+.crow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);
+  border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow);min-height:72px}
+.crow:active{transform:scale(.995)}
+.crow .tick{font-weight:800;font-size:16px;letter-spacing:.03em}
+.crow .cname{font-size:13px;color:var(--muted)}
+.crow .posbadge{font-size:11.5px;font-weight:700;background:var(--chip);border-radius:999px;padding:2px 8px;margin-left:6px;white-space:nowrap}
+.crow .spark{margin-left:auto;flex:0 0 auto}
+.crow .px{text-align:right;min-width:86px}
+.crow .px .p{font-size:18px;font-weight:800}
+.crow .px .c{font-size:13px;font-weight:700}
+
+/* panels */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+  padding:14px;margin:12px 0}
+.panel h2{font-size:16px;margin:0 0 10px}
+.panel h3{font-size:14.5px;margin:14px 0 8px}
+.grid2{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:860px){.grid2{grid-template-columns:1fr 1fr;gap:12px}.grid2 .panel{margin:0 0 12px}}
+
+/* company head */
+.chead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:6px 0 2px}
+.chead .tick{font-size:24px;font-weight:800;letter-spacing:.03em}
+.chead .cname{color:var(--muted);font-size:15px}
+.chead .bigpx{font-size:28px;font-weight:800;margin-left:auto}
+.chead .bigchg{font-size:16px;font-weight:700}
+.backbtn{min-height:42px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);font-weight:700}
+
+/* chart */
+.charttools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.charttools .spacer{flex:1}
+.zoomlab{font-size:13px;font-weight:700;background:var(--chip);border-radius:999px;padding:5px 11px;min-height:32px;display:inline-flex;align-items:center}
+canvas.chart{width:100%;height:320px;display:block;background:var(--panel2);border:1px solid var(--line);
+  border-radius:12px;touch-action:none}
+@media(max-width:560px){canvas.chart{height:270px}.hbar h1 .sub{display:none}.hbar h1{font-size:17px}}
+.readout{font-size:13px;color:var(--muted);min-height:22px;margin-top:6px}
+.readout b{color:var(--ink)}
+
+/* trade */
+.tradeactions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.tradeactions button{min-height:46px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel2);font-weight:800;font-size:15px;color:var(--muted)}
+.tradeactions button.on-buy{background:var(--up);border-color:var(--up);color:#fff}
+.tradeactions button.on-sell{background:var(--down);border-color:var(--down);color:#fff}
+.tradeactions button.on-short{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.tradeactions button.on-cover{background:var(--accent);border-color:var(--accent);color:#fff}
+.qtyrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.qtyrow input[type=number]{width:110px;min-height:44px;border:1px solid var(--line);border-radius:10px;
+  padding:8px 10px;font-size:16px;font-weight:700;background:var(--panel2);text-align:right}
+.stepper{min-height:44px;min-width:52px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel2);font-weight:700}
+input[type=range]{width:100%;min-height:40px;accent-color:var(--accent)}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:5px 0;font-size:14px}
+.kv .k{color:var(--muted)} .kv .v{font-weight:700;text-align:right}
+.trademsg{font-size:13.5px;min-height:20px;margin-top:8px;font-weight:600}
+.trademsg.err{color:var(--up)} .trademsg.ok{color:var(--down)}
+.bigtrade{width:100%;min-height:52px;font-size:17px;border-radius:12px;border:0;font-weight:800;color:#fff;margin-top:8px}
+.bigtrade.buy{background:var(--up)} .bigtrade.sell{background:var(--down)}
+.bigtrade.short{background:#7c3aed} .bigtrade.cover{background:var(--accent)}
+
+/* verdict */
+.verdict{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.verdict .vword{font-size:26px;font-weight:900}
+.verdict .conf{font-size:13px;color:var(--muted)}
+.meter{height:12px;border-radius:999px;background:linear-gradient(90deg,var(--down),var(--chip) 50%,var(--up));
+  position:relative;margin:12px 0 4px}
+.meter .needle{position:absolute;top:-4px;width:4px;height:20px;background:var(--ink);border-radius:2px;transform:translateX(-2px)}
+details.reason{margin-top:10px}
+details.reason summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--accent-ink)}
+details.reason ul{margin:6px 0;padding-left:20px}
+details.reason li{margin:4px 0;font-size:14px}
+
+/* tug of war / flow */
+.tug{display:flex;height:34px;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:8px 0}
+.tug .b{background:var(--up);color:#fff;display:flex;align-items:center;justify-content:flex-start;
+  padding:0 10px;font-weight:800;font-size:13.5px;white-space:nowrap;transition:width .6s ease;min-width:0;overflow:hidden}
+.tug .s{background:var(--down);color:#fff;display:flex;align-items:center;justify-content:flex-end;
+  padding:0 10px;font-weight:800;font-size:13.5px;white-space:nowrap;transition:width .6s ease;min-width:0;overflow:hidden}
+.tuglabs{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.flowrow{display:grid;grid-template-columns:64px 1fr 1fr;gap:8px;align-items:center;margin:7px 0;font-size:13px}
+.flowbar{height:20px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;position:relative;overflow:hidden}
+.flowbar i{position:absolute;inset:0 auto 0 0;display:block;transition:width .6s ease}
+.flowbar.buy i{background:var(--up)} .flowbar.sell i{background:var(--down)}
+.flowbar span{position:absolute;inset:0;display:flex;align-items:center;padding:0 7px;font-weight:700;font-size:12px}
+
+/* news */
+.newsitem{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start}
+.newsitem:first-of-type{border-top:0}
+.tag{flex:0 0 auto;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;margin-top:1px;white-space:nowrap}
+.tag.pos{background:var(--up-bg);color:var(--up)}
+.tag.neu{background:var(--chip);color:var(--muted)}
+.tag.neg{background:var(--down-bg);color:var(--down)}
+.newsitem .nt{font-size:12px;color:var(--muted);white-space:nowrap;margin-top:2px}
+.newsitem .nh{font-size:14.5px}
+.newsitem .nh b{cursor:pointer}
+
+/* lists */
+.plainlist{list-style:none;margin:0;padding:0}
+.plainlist li{display:flex;justify-content:space-between;gap:10px;align-items:center;
+  padding:8px 0;border-top:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+.plainlist li:first-child{border-top:0}
+.empty{color:var(--muted);font-size:14px;padding:8px 0}
+
+/* puzzle */
+.puz-ind{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+@media(min-width:720px){.puz-ind{grid-template-columns:repeat(3,1fr)}}
+.puz-ind .cell{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.puz-ind .lab{font-size:12px;color:var(--muted)}
+.puz-ind .val{font-size:18px;font-weight:800}
+.countbar{height:10px;background:var(--chip);border-radius:999px;overflow:hidden;margin:8px 0}
+.countbar i{display:block;height:100%;background:var(--accent);transition:width .1s linear}
+.puz-choose{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.puz-choose button{min-height:64px;font-size:20px;font-weight:900;border-radius:14px;border:0;color:#fff}
+.puz-choose .buy{background:var(--up)} .puz-choose .sell{background:var(--down)}
+.puz-choose button:disabled{opacity:.45}
+.sliderlab{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-top:10px}
+.scorebig{font-size:34px;font-weight:900}
+.puz-hint{background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;
+  padding:11px 14px;margin:10px 0;font-size:15px}
+.puz-hint ul{margin:4px 0 0;padding-left:20px}
+.puz-hint li{margin:3px 0;font-weight:700}
+
+/* toast + modal */
+#toasts{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;width:min(94vw,520px);
+  display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--btn);color:var(--btn-ink);border-radius:12px;padding:11px 15px;font-size:14px;
+  font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.modal-bg{position:fixed;inset:0;background:rgba(8,14,22,.55);z-index:50;display:flex;
+  align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--panel);border-radius:18px;max-width:480px;width:100%;padding:22px;max-height:88vh;overflow:auto}
+.modal h2{margin:0 0 12px;font-size:20px}
+.modal .btnrow{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.modal .btnrow .btn{min-height:50px}
+footer{color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px;line-height:1.7}
+.hidden{display:none!important}
+table.fees{width:100%;border-collapse:collapse;font-size:14px}
+table.fees th,table.fees td{padding:8px 6px;border-top:1px solid var(--line);text-align:left}
+table.fees th{color:var(--muted);font-size:12.5px;border-top:0}
+.help p,.help li{font-size:14.5px}
+.help ol,.help ul{padding-left:22px}
+.switch{display:inline-flex;align-items:center;gap:8px;min-height:40px;cursor:pointer;font-weight:600;font-size:14px;padding:4px 2px}
+.switch input{width:22px;height:22px;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <h1 id="appTitle">股票模擬器<span class="sub" id="appSub">虛擬交易 · 唔涉及真錢</span></h1>
+    <span class="status open" id="mktStatus">開市中</span>
+    <span class="clock num" id="clockLab"></span>
+    <div class="langtog" role="group" aria-label="Language">
+      <button id="langZh" class="on">繁</button><button id="langEn">EN</button>
+    </div>
+  </div>
+</header>
+<div id="toasts" aria-live="polite"></div>
+<div class="wrap">
+  <nav class="tabs" id="tabs">
+    <button data-tab="market" class="on" id="tabMarket">市場</button>
+    <button data-tab="puzzle" id="tabPuzzle">每日謎題</button>
+    <button data-tab="help" id="tabHelp">說明</button>
+  </nav>
+  <div id="viewMarket"></div>
+  <div id="viewPuzzle" class="hidden"></div>
+  <div id="viewHelp" class="hidden"></div>
+  <footer id="footNote"></footer>
+</div>
+<div id="modalRoot"></div>
+<script>
+"use strict";
+/* ================= 資料 ================= */
+var COMPANIES=[
+ {tick:"BUBB",zh:"泡泡珍珠茶",en:"Bubble Tea Co.",base:18.6,vol:1.0},
+ {tick:"TART",zh:"蛋撻帝國",en:"Egg Tart Empire",base:9.84,vol:0.8},
+ {tick:"NOOD",zh:"金麵屋",en:"Golden Noodle House",base:12.3,vol:0.9},
+ {tick:"PIXL",zh:"像素熊貓遊戲",en:"Pixel Panda Games",base:42.5,vol:1.5},
+ {tick:"ROBO",zh:"機械人點心",en:"RoboDimSum",base:27.8,vol:1.3},
+ {tick:"KITE",zh:"風箏無人機",en:"Kite & Co Drones",base:15.2,vol:1.4},
+ {tick:"PAWS",zh:"爪爪薯片",en:"Paws & Chips",base:7.46,vol:0.7},
+ {tick:"MOON",zh:"月亮電車遊",en:"Moon Tram Tours",base:21.4,vol:0.85},
+ {tick:"HARB",zh:"海港跳島渡輪",en:"Harbour Hop Ferries",base:11.7,vol:0.95},
+ {tick:"SOLA",zh:"天台太陽能",en:"Solar Rooftop HK",base:33.9,vol:1.2}
+];
+var DIFFS={
+ easy:    {zh:"簡單",en:"Easy",vol:0.55,news:0.010,queue:0.6,fee:0.0005},
+ normal:  {zh:"普通",en:"Normal",vol:0.8,news:0.020,queue:1.0,fee:0.0010},
+ hard:    {zh:"困難",en:"Hard",vol:1.1,news:0.035,queue:1.5,fee:0.0015},
+ extreme: {zh:"極限",en:"Extreme",vol:1.45,news:0.060,queue:2.2,fee:0.0025},
+ nightmare:{zh:"☠ 夢魘",en:"☠ Nightmare",vol:1.8,news:0.090,queue:3.2,fee:0.0040}
+};
+var NEWS={
+ pos:{zh:["%s公佈業績勝預期，收入按年升%d%%","%s獲大行上調目標價，睇好後市","%s新產品大賣，訂單排到下季","%s宣佈回購股份，管理層話股價被低估","%s打入海外市場，首月銷量超標","%s獲政府資助計劃入選，前景看好"],
+      en:["%s beats earnings expectations, revenue up %d%% YoY","Broker raises target price on %s","%s new product sells out, orders booked into next quarter","%s announces share buyback, says stock is undervalued","%s enters overseas market, first-month sales beat target","%s selected for government support scheme"]},
+ neu:{zh:["%s公佈業績，表現符合市場預期","%s管理層出席論壇，未有新消息","%s股份今日成交淡靜，分析員維持中性評級","%s宣佈更換核數師，強調屬正常安排","%s召開股東會，議案全數通過"],
+      en:["%s reports results in line with expectations","%s management speaks at forum, no new guidance","Quiet trading in %s, analysts keep neutral rating","%s changes auditor, calls it routine","%s shareholders approve all resolutions at AGM"]},
+ neg:{zh:["%s業績遜預期，盈利按年跌%d%%","%s遭大行下調評級，憂慮成本上升","%s產品被投訴，監管機構介入調查","%s主要客戶流失，訂單前景轉差","%s管理層減持股份，市場信心受壓","%s供應鏈受阻，出貨或延遲"],
+      en:["%s misses earnings, profit down %d%% YoY","Broker downgrades %s on rising costs","Complaints hit %s product, regulator investigates","%s loses key client, order outlook weakens","%s insiders trim holdings, confidence dented","Supply chain disruption may delay %s shipments"]},
+ crisis:{zh:["突發：市場恐慌蔓延，%s股價急挫","危機事件：%s捲入風波，沽壓湧現"],
+         en:["BREAKING: panic spreads, %s shares plunge","Crisis: %s caught in turmoil, selling pressure mounts"]}
+};
+var I18N={
+ zh:{title:"股票模擬器",subtitle:"虛擬交易 · 唔涉及真錢",market:"市場",puzzle:"每日謎題",help:"說明",
+  open:"開市中",closed:"已收市",paused:"已暫停",day:"第%d日",
+  resetNote:"呢個係公開試玩版：每位訪客各自玩，唔會儲存任何進度，重新整理頁面就會由 HK$100,000 重新開始。所有公司同股價都係虛構嘅。",
+  equity:"總資產",cash:"現金",dayPnl:"今日盈虧",totalPnl:"累計盈虧",speed:"速度",pause:"暫停",
+  difficulty:"難度",feeNote:"交易費用 %s（最低 HK$5）",skipClose:"直接收市",nextDay:"下一日開市",
+  companies:"公司一覽（㩒入去睇圖同交易）",shares:"股",shortBadge:"沽空 %s 股",longBadge:"持有 %s 股",
+  news:"市場新聞",all:"全部",pos:"▲ +ve 利好",neu:"● Neutral 中性",neg:"▼ -ve 利淡",
+  newsPause:"有新聞時自動暫停",noNews:"暫時未有新聞，開市後會陸續出現。",
+  back:"← 返回市場",line:"折線",kline:"K線",interval:"每支",min:"分鐘",
+  patterns:"K線形態標示",patOff:"關",patSimple:"簡單",patFull:"完整",
+  zoomReset:"重設",openPrice:"開市價",lastPrice:"最新價",
+  trade:"交易",buy:"買入",sell:"賣出",short:"沽空",cover:"補回",
+  qty:"股數",maxQty:"最多可%s %s 股",estAmt:"預計金額",fee:"費用",marginReq:"所需保證金（50%）",
+  position:"你嘅倉位",noPos:"未持有呢隻股票",avgCost:"平均成本",unreal:"未實現盈虧",
+  queueTrade:"排隊等開市",preTrades:"開市前排隊單",cancel:"取消",
+  closedQueueNote:"而家已收市：落單會排隊，下一日 09:30 開市價成交。排隊期間現金同倉位唔會變。",
+  verdict:"好淡判斷",bullish:"偏好買入",bearish:"偏淡賣出",neutralV:"中性觀望",confidence:"信心 %d%%",
+  why:"睇理據",ordersInHand:"排隊買賣盤（即時）",buyQueue:"買盤排隊",sellQueue:"賣盤排隊",
+  queueClosedNote:"已收市，排隊盤繼續累積；交易只會排隊等開市。",
+  orderFlow:"資金流向（即時）",bigBill:"大單",midBill:"中單",smallBill:"小單",buySide:"買入",sellSide:"賣出",
+  patternList:"偵測到嘅形態",noPattern:"暫時未偵測到明顯形態。",
+  daySummary:"收市總結",bestStock:"今日最強",worstStock:"今日最弱",tradesToday:"今日成交宗數",
+  realizedToday:"今日已實現盈虧",queueAfterClose:"收市後排隊等開市",viewQueue:"睇排隊盤／繼續",
+  preDone:"開市排隊單已處理",forceCover:"強制補回：%s 保證金不足，已全數補回沽空倉。",
+  crisisToast:"☠ 夢魘危機事件爆發！",
+  errQty:"請輸入有效股數。",errCash:"現金不足，需要約 HK$%s。",
+  errSell:"你只持有 %s 股，唔夠賣。",errCover:"你只沽空咗 %s 股，唔夠補回。",
+  errHasShort:"你有沽空倉，請先用「補回」。",errHasLong:"你有好倉，請先賣出先至沽空。",
+  errExposure:"沽空總敞口唔可以超過總資產（上限 HK$%s）。",
+  errMargin:"保證金不足，需要約 HK$%s 現金作保證金。",
+  okTrade:"成交：%s %s %s 股 @ HK$%s",okQueue:"已排隊：%s %s %s 股，開市成交。",
+  shortRules:"沽空規則：保證金 50%、總敞口上限為總資產 100%、資產跌至敞口 30% 以下會強制補回。冇警告彈窗，落單前自己睇清楚。",
+  ohlc:"開 %s · 高 %s · 低 %s · 收 %s",volLab:"成交量 %s",
+  helpTitle:"點玩／點放上 Google Sites",
+  foot:"虛構公司 · 虛擬資金 · 紅升綠跌（港股慣例）· 唔構成投資建議",
+  puzTitle:"每日股票謎題",puzIntro:"每 6 小時一題（跟你部機嘅日期同時間）。只睇六項指標，5 秒內決定買入定賣出，再用 60 秒拖好止蝕同目標線。",
+  puzStart:"開始謎題",puzChoose:"5 秒內揀：買入定賣出？",puzLines:"拖動止蝕線同目標線（或者用下面滑桿），60 秒內提交。",
+  puzStop:"止蝕線",puzTarget:"目標線",puzEntry:"入場價",puzSubmit:"提交",
+  puzPrice:"現價",puzChange:"升跌幅",puzMom:"動力指標",puzVol:"成交量趨勢",puzPat:"K線形態",puzChart:"走勢圖",
+  puzWrong:"方向揀錯咗。提示：%s。等 2 分鐘緩衝後可以低分重試（最高 60 分）。",
+  puzHintBuy:"指標整體偏強，動力同成交量都支持向上。",puzHintSell:"指標整體偏弱，沽壓同動力都指向下行。",
+  puzLinesWrong:"線位未入接受範圍，謎題未完成。等 2 分鐘緩衝後可以低分重試（最高 60 分）。",
+  puzDirHintTitle:"方向提示：",puzRetryHint:"上次方向提示，今次照住調：",
+  puzTooHigh:"%s太高，要再低啲 ↓",puzTooLow:"%s太低，要再高啲 ↑",
+  puzLineOk:"%s喺接受範圍內 ✓",
+  puzDirTooHigh:"你揀嘅方向太高（太睇好），正確方向要低啲 ↓",
+  puzDirTooLow:"你揀嘅方向太低（太睇淡），正確方向要高啲 ↑",
+  puzDirTimeoutBuy:"正確方向向上 ↑（買入）",puzDirTimeoutSell:"正確方向向下 ↓（賣出）",
+  puzBuffer:"緩衝中，仲有 %s",puzRetry:"低分重試",puzGiveUp:"放棄，睇答案",
+  puzScore:"得分",puzAnswerBuy:"官方答案：買入",puzAnswerSell:"官方答案：賣出",
+  puzQPart:"題目",puzAfter:"之後走勢",puzFinal:"最後價 %s（較入場 %s）",
+  puzHitTarget:"目標先到",puzHitStop:"止蝕先到",puzOfficial:"官方線：止蝕 %s · 目標 %s",
+  puzYours:"你嘅線：止蝕 %s · 目標 %s",puzLocked:"呢題已完成並鎖定，唔可以再改。想再玩可以開練習題。",
+  puzPractice:"下一題（練習）",puzTimeout:"時間到，未有揀方向。",
+  puzInvalidBuy:"買入嘅目標線要高過入場價，止蝕線要低過入場價。",
+  puzInvalidSell:"賣出嘅目標線要低過入場價，止蝕線要高過入場價。",
+  puzCat:"類別",puzEp:"情境",puzDirScore:"方向",puzStopScore:"止蝕線",puzTgtScore:"目標線",
+  volUp:"放大",volDown:"縮小",volFlat:"平穩",
+  patDoji:"十字星",patHammer:"錘頭",patShoot:"射擊之星",patBullEng:"看漲吞沒",patBearEng:"看跌吞沒",
+  patMorning:"早晨之星",patEvening:"黃昏之星",pat3White:"三白兵",pat3Black:"三烏鴉",
+  rMom:"30 分鐘動力 %s%%",rRsi:"動力指標 %d（%s）",rFlow:"資金流買賣比 %s",rNews:"新聞情緒 %s",rPat:"最近形態：%s",
+  rsiHot:"偏熱",rsiCold:"偏冷",rsiMid:"中性",sentPos:"利好",sentNeg:"利淡",sentNeu:"中性",none:"冇"
+ },
+ en:{title:"Stock Simulator",subtitle:"Virtual trading · no real money",market:"Market",puzzle:"Daily Puzzle",help:"Help",
+  open:"Market open",closed:"Market closed",paused:"Paused",day:"Day %d",
+  resetNote:"Public trial version: every visitor plays their own game. Nothing is saved — reloading restarts you with HK$100,000. All companies and prices are fictional.",
+  equity:"Equity",cash:"Cash",dayPnl:"Day P&L",totalPnl:"Total P&L",speed:"Speed",pause:"Pause",
+  difficulty:"Difficulty",feeNote:"Trading fee %s (min HK$5)",skipClose:"Skip to close",nextDay:"Open next day",
+  companies:"Companies (tap for chart & trading)",shares:"shares",shortBadge:"Short %s",longBadge:"Holding %s",
+  news:"Market news",all:"All",pos:"▲ +ve",neu:"● Neutral",neg:"▼ -ve",
+  newsPause:"Auto-pause on news",noNews:"No news yet — headlines appear once trading starts.",
+  back:"← Back to market",line:"Line",kline:"Candles",interval:"Per candle",min:"min",
+  patterns:"Pattern labels",patOff:"Off",patSimple:"Simple",patFull:"Full",
+  zoomReset:"Reset",openPrice:"Open",lastPrice:"Last",
+  trade:"Trade",buy:"Buy",sell:"Sell",short:"Short",cover:"Cover",
+  qty:"Shares",maxQty:"Max %s: %s shares",estAmt:"Est. amount",fee:"Fee",marginReq:"Margin required (50%)",
+  position:"Your position",noPos:"You don't hold this stock",avgCost:"Avg cost",unreal:"Unrealised P&L",
+  queueTrade:"Queue for open",preTrades:"Pre-open queued orders",cancel:"Cancel",
+  closedQueueNote:"Market is closed: orders queue and fill at next day's 09:30 open price. Cash and holdings don't change while queued.",
+  verdict:"Bulls / Bears verdict",bullish:"Bullish — buy",bearish:"Bearish — sell",neutralV:"Neutral — hold",confidence:"Confidence %d%%",
+  why:"Show reasoning",ordersInHand:"Orders in hand (live)",buyQueue:"Buy queue",sellQueue:"Sell queue",
+  queueClosedNote:"Closed — queues keep building; trades only queue for the open.",
+  orderFlow:"Order flow (live)",bigBill:"Big",midBill:"Mid",smallBill:"Small",buySide:"Buy",sellSide:"Sell",
+  patternList:"Detected patterns",noPattern:"No clear pattern detected yet.",
+  daySummary:"Day close summary",bestStock:"Strongest today",worstStock:"Weakest today",tradesToday:"Trades today",
+  realizedToday:"Realised P&L today",queueAfterClose:"Queue orders after close",viewQueue:"View queues / continue",
+  preDone:"Queued orders processed at open",forceCover:"Force-cover: %s margin insufficient, short position closed.",
+  crisisToast:"☠ Nightmare crisis event!",
+  errQty:"Enter a valid share quantity.",errCash:"Not enough cash — need about HK$%s.",
+  errSell:"You only hold %s shares.",errCover:"You are only short %s shares.",
+  errHasShort:"You have a short position — use Cover first.",errHasLong:"You hold shares — sell them before shorting.",
+  errExposure:"Total short exposure cannot exceed equity (cap HK$%s).",
+  errMargin:"Not enough cash for margin — need about HK$%s.",
+  okTrade:"Filled: %s %s %s shares @ HK$%s",okQueue:"Queued: %s %s %s shares for the open.",
+  shortRules:"Short rules: 50% margin, total exposure capped at 100% of equity, force-cover if equity falls below 30% of exposure. No warning popup — check before you confirm.",
+  ohlc:"O %s · H %s · L %s · C %s",volLab:"Volume %s",
+  helpTitle:"How to play / put it on Google Sites",
+  foot:"Fictional companies · virtual funds · red = up, green = down (HK convention) · not investment advice",
+  puzTitle:"Daily stock puzzle",puzIntro:"One puzzle every 6 hours (by your device date/time). Judge from six indicators only: pick Buy or Sell within 5 seconds, then drag stop-loss and target lines within 60 seconds.",
+  puzStart:"Start puzzle",puzChoose:"Choose in 5 seconds: Buy or Sell?",puzLines:"Drag the stop-loss and target lines (or use the sliders), submit within 60 seconds.",
+  puzStop:"Stop-loss",puzTarget:"Target",puzEntry:"Entry",puzSubmit:"Submit",
+  puzPrice:"Price",puzChange:"Change",puzMom:"Momentum",puzVol:"Volume trend",puzPat:"Candle pattern",puzChart:"Chart",
+  puzWrong:"Wrong direction. Hint: %s. After a 2-minute buffer you may retry for a lower score (max 60).",
+  puzHintBuy:"Indicators lean strong — momentum and volume support upside.",puzHintSell:"Indicators lean weak — selling pressure and momentum point down.",
+  puzLinesWrong:"A line is outside the accepted range, so the puzzle is not solved yet. After a 2-minute buffer you may retry for a lower score (max 60).",
+  puzDirHintTitle:"Direction hint:",puzRetryHint:"Direction hint from last time — adjust this way:",
+  puzTooHigh:"%s is too high — move it lower ↓",puzTooLow:"%s is too low — move it higher ↑",
+  puzLineOk:"%s is within the accepted range ✓",
+  puzDirTooHigh:"Your direction was too high (too bullish) — the correct direction is lower ↓",
+  puzDirTooLow:"Your direction was too low (too bearish) — the correct direction is higher ↑",
+  puzDirTimeoutBuy:"The correct direction is up ↑ (Buy)",puzDirTimeoutSell:"The correct direction is down ↓ (Sell)",
+  puzBuffer:"Buffer: %s left",puzRetry:"Retry (lower score)",puzGiveUp:"Give up, show answer",
+  puzScore:"Score",puzAnswerBuy:"Official answer: Buy",puzAnswerSell:"Official answer: Sell",
+  puzQPart:"Question",puzAfter:"What happened next",puzFinal:"Final %s (%s vs entry)",
+  puzHitTarget:"Target hit first",puzHitStop:"Stop hit first",puzOfficial:"Official lines: stop %s · target %s",
+  puzYours:"Your lines: stop %s · target %s",puzLocked:"Completed and locked — no amendments. Open a practice puzzle to play again.",
+  puzPractice:"Next puzzle (practice)",puzTimeout:"Time up — no direction chosen.",
+  puzInvalidBuy:"For a buy, target must be above entry and stop below entry.",
+  puzInvalidSell:"For a sell, target must be below entry and stop above entry.",
+  puzCat:"Category",puzEp:"Scenario",puzDirScore:"Direction",puzStopScore:"Stop line",puzTgtScore:"Target line",
+  volUp:"Rising",volDown:"Falling",volFlat:"Flat",
+  patDoji:"Doji",patHammer:"Hammer",patShoot:"Shooting star",patBullEng:"Bullish engulfing",patBearEng:"Bearish engulfing",
+  patMorning:"Morning star",patEvening:"Evening star",pat3White:"Three white soldiers",pat3Black:"Three black crows",
+  rMom:"30-min momentum %s%%",rRsi:"Momentum index %d (%s)",rFlow:"Order-flow buy/sell ratio %s",rNews:"News sentiment %s",rPat:"Latest pattern: %s",
+  rsiHot:"hot",rsiCold:"cold",rsiMid:"neutral",sentPos:"positive",sentNeg:"negative",sentNeu:"neutral",none:"none"
+ }
+};
+function fmt(s){var a=arguments;var i=1;return String(s).replace(/%[sd]/g,function(){return a[i++];});}
+function t(k){return (I18N[S.lang]&&I18N[S.lang][k])||I18N.zh[k]||k;}
+function money(n){var neg=n<0;n=Math.abs(n);return (neg?"-":"")+"HK$"+n.toLocaleString("en-US",{maximumFractionDigits:0});}
+function money2(n){return "HK$"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function px(n){return n>=100?n.toFixed(1):n.toFixed(2);}
+function pct(n){return (n>=0?"+":"")+n.toFixed(2)+"%";}
+function num(n){return Math.round(n).toLocaleString("en-US");}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function randn(){var u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function seeded(seed){var s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+function clockStr(mins){var h=Math.floor(mins/60),m=mins%60;
+  return (h<10?"0":"")+h+":"+(m<10?"0":"")+m;}
+
+/* ================= 狀態（只存記憶體，重新整理重置） ================= */
+var OPEN_MIN=570, CLOSE_MIN=960;
+var S={
+ lang:"zh", tab:"market", view:"list", current:null,
+ day:1, clock:OPEN_MIN, open:true, paused:false, speed:1,
+ difficulty:"hard", newsPause:false, newsFilter:"all",
+ cash:100000, positions:{}, preTrades:[], preSeq:1,
+ dayStartEquity:100000, realizedToday:0, tradesToday:0,
+ news:[], comp:{}, tradeAction:"buy", tradeQty:100,
+ chart:{mode:"k",interval:5,patMode:"simple",visible:78,end:-1,follow:true,cross:-1,zoom:1}
+};
+function diff(){return DIFFS[S.difficulty];}
+function compName(c){return S.lang==="zh"?c.zh:c.en;}
+function initCompanies(){
+ COMPANIES.forEach(function(c){
+  var bars=[],price=c.base*(0.94+Math.random()*0.1);
+  var drift=(Math.random()-0.48)*0.00008;
+  for(var i=0;i<390;i++){ // 昨日全日，令圖表一開就有歷史
+   var o=price,h=o,l=o;
+   for(var k=0;k<4;k++){price*=Math.exp(drift+c.vol*0.0011*randn());h=Math.max(h,price);l=Math.min(l,price);}
+   bars.push({day:0,min:OPEN_MIN+i,o:o,h:h,l:l,c:price,v:Math.round(20000+Math.random()*90000)});
+  }
+  var prevClose=price, open=prevClose*(1+(Math.random()-0.48)*0.012);
+  S.comp[c.tick]={def:c,price:open,open:open,prevClose:prevClose,bars:bars,
+   sentiment:0,momentum:0,queueBuy:0,queueSell:0,
+   flow:{big:{b:0,s:0},mid:{b:0,s:0},small:{b:0,s:0}},flowHist:[]};
+  seedQueues(S.comp[c.tick]);
+ });
+}
+function seedQueues(cp){
+ var base=60000*diff().queue;
+ cp.queueBuy=Math.round(base*(0.4+Math.random()*1.4));
+ cp.queueSell=Math.round(base*(0.4+Math.random()*1.4));
+}
+function equity(){
+ var eq=S.cash;
+ for(var tick in S.positions){var p=S.positions[tick],cp=S.comp[tick];
+  if(p.qty>0)eq+=p.qty*cp.price;
+  else if(p.qty<0)eq+=p.margin+(p.avg-cp.price)*(-p.qty);}
+ return eq;
+}
+function shortExposure(){var e=0;for(var tick in S.positions){var p=S.positions[tick];
+ if(p.qty<0)e+=(-p.qty)*S.comp[tick].price;}return e;}
+function feeFor(amount){return Math.max(5,amount*diff().fee);}
+
+/* ================= 市場引擎 ================= */
+function tickMinute(){
+ if(!S.open)return;
+ S.clock++;
+ COMPANIES.forEach(function(c){
+  var cp=S.comp[c.tick];
+  cp.sentiment*=0.985;
+  var vol=c.vol*0.0013*diff().vol;
+  var drift=cp.sentiment*0.00045+cp.momentum*0.12;
+  var o=cp.price,h=o,l=o;
+  for(var k=0;k<4;k++){
+   var shock=randn()*vol+drift/4;
+   cp.price*=Math.exp(shock);
+   if(cp.price<0.05)cp.price=0.05;
+   h=Math.max(h,cp.price);l=Math.min(l,cp.price);
+  }
+  var ret=(cp.price-o)/o;
+  cp.momentum=cp.momentum*0.9+ret*0.1;
+  var volu=Math.round((30000+Math.abs(ret)*9000000)*(0.5+Math.random())*diff().queue);
+  cp.bars.push({day:S.day,min:S.clock,o:o,h:h,l:l,c:cp.price,v:volu});
+  if(cp.bars.length>4000)cp.bars.splice(0,cp.bars.length-4000);
+ });
+ maybeNews();
+ checkForceCover();
+ if(S.clock>=CLOSE_MIN)closeDay();
+}
+function maybeNews(){
+ var d=diff();
+ if(S.difficulty==="nightmare"&&Math.random()<0.004){
+  var c=COMPANIES[Math.floor(Math.random()*COMPANIES.length)];
+  var cp=S.comp[c.tick];
+  cp.sentiment-=2.2;cp.price*=0.94;
+  pushNews("neg",c,NEWS.crisis,true);
+  toast(t("crisisToast"));
+  if(S.newsPause)S.paused=true;
+  return;
+ }
+ if(Math.random()<d.news){
+  var c2=COMPANIES[Math.floor(Math.random()*COMPANIES.length)];
+  var r=Math.random(),kind=r<0.42?"pos":(r<0.68?"neu":"neg");
+  var cp2=S.comp[c2.tick];
+  var mag=(0.5+Math.random()*0.9)*Math.sqrt(d.vol);
+  if(kind==="pos"){cp2.sentiment+=mag;cp2.price*=1+0.004*mag;}
+  if(kind==="neg"){cp2.sentiment-=mag;cp2.price*=1-0.004*mag;}
+  pushNews(kind,c2,NEWS[kind],false);
+  if(S.newsPause){S.paused=true;updateHeader();}
+ }
+}
+function pushNews(kind,c,tmpl,crisis){
+ var idx=Math.floor(Math.random()*tmpl.zh.length);
+ var n=3+Math.floor(Math.random()*38);
+ S.news.unshift({kind:kind,tick:c.tick,day:S.day,min:S.clock,
+   zh:fmt(tmpl.zh[idx%tmpl.zh.length],c.zh,n),
+   en:fmt(tmpl.en[idx%tmpl.en.length],c.en,n),crisis:!!crisis});
+ if(S.news.length>60)S.news.length=60;
+ renderNewsLists();
+}
+function updateFlowAndQueues(){
+ COMPANIES.forEach(function(c){
+  var cp=S.comp[c.tick],d=diff();
+  var bias=Math.max(-1.6,Math.min(1.6,cp.sentiment*0.8+cp.momentum*260));
+  var buyProb=1/(1+Math.exp(-bias*1.4));
+  ["big","mid","small"].forEach(function(size){
+   var scale=size==="big"?60000:size==="mid"?18000:4000;
+   var n=size==="big"?2+Math.random()*5:size==="mid"?6+Math.random()*14:20+Math.random()*50;
+   var amt=n*scale*d.queue*(0.4+Math.random()*1.3);
+   var b=amt*buyProb*(0.6+Math.random()*0.8),s=amt*(1-buyProb)*(0.6+Math.random()*0.8);
+   var f=cp.flow[size];
+   f.b=f.b*0.82+b;f.s=f.s*0.82+s; // 舊單逐秒過期，新單湧入
+  });
+  // 排隊盤：目標比例可以好極端（例如 4 對 170）
+  var targetRatio=Math.exp(bias*1.9);
+  var total=130000*d.queue*(0.7+Math.random()*0.7);
+  var tBuy=total*targetRatio/(1+targetRatio),tSell=total/(1+targetRatio);
+  cp.queueBuy=Math.max(200,cp.queueBuy+(tBuy-cp.queueBuy)*0.35+(Math.random()-0.5)*9000*d.queue);
+  cp.queueSell=Math.max(200,cp.queueSell+(tSell-cp.queueSell)*0.35+(Math.random()-0.5)*9000*d.queue);
+ });
+}
+function closeDay(){
+ S.open=false;S.clock=CLOSE_MIN;
+ updateHeader();renderDynamic();
+ showDaySummary();
+}
+function nextDay(){
+ S.day++;S.clock=OPEN_MIN;S.open=true;S.paused=false;
+ S.realizedToday=0;S.tradesToday=0;
+ COMPANIES.forEach(function(c){var cp=S.comp[c.tick];
+  cp.prevClose=cp.price;
+  cp.open=cp.prevClose*(1+(Math.random()-0.48)*0.014*diff().vol);
+  cp.price=cp.open;cp.sentiment*=0.4;cp.momentum=0;
+  cp.bars.push({day:S.day,min:OPEN_MIN,o:cp.open,h:cp.open,l:cp.open,c:cp.open,v:0});
+ });
+ S.dayStartEquity=equity();
+ var queued=S.preTrades.slice();S.preTrades=[];
+ var results=[];
+ queued.forEach(function(q){
+  var r=executeTrade(q.action,q.tick,q.qty,S.comp[q.tick].open,true);
+  results.push(t(q.action)+" "+q.tick+" "+num(q.qty)+" — "+(r.ok?money2(S.comp[q.tick].open):r.msg));
+ });
+ hideModal();
+ if(results.length)toast(t("preDone")+"："+results.join("；"));
+ updateHeader();renderAll();
+}
+function skipToClose(){
+ if(!S.open)return;
+ var guard=0;
+ while(S.open&&guard++<500){
+  var before=S.clock;
+  tickMinute();
+  if(S.clock===before)break;
+ }
+}
+
+/* ================= 交易 ================= */
+function posOf(tick){return S.positions[tick]||{qty:0,avg:0,margin:0};}
+function maxQty(action,tick){
+ var cp=S.comp[tick],p=posOf(tick),price=cp.price;
+ if(action==="buy"){
+  if(p.qty<0)return 0;
+  return Math.max(0,Math.floor((S.cash-5)/(price*(1+diff().fee))));
+ }
+ if(action==="sell")return Math.max(0,p.qty);
+ if(action==="cover")return Math.max(0,-p.qty);
+ if(action==="short"){
+  if(p.qty>0)return 0;
+  var byMargin=Math.floor((S.cash-5)/(price*0.5));
+  var byExposure=Math.floor(Math.max(0,equity()-shortExposure())/price);
+  return Math.max(0,Math.min(byMargin,byExposure));
+ }
+ return 0;
+}
+function executeTrade(action,tick,qty,price,quiet){
+ qty=Math.floor(qty);
+ var cp=S.comp[tick],p=posOf(tick);
+ if(!qty||qty<=0)return{ok:false,msg:t("errQty")};
+ var amount=qty*price,fee=feeFor(amount);
+ if(action==="buy"){
+  if(p.qty<0)return{ok:false,msg:t("errHasShort")};
+  if(S.cash<amount+fee)return{ok:false,msg:fmt(t("errCash"),num(amount+fee))};
+  S.cash-=amount+fee;
+  p.avg=p.qty>0?(p.avg*p.qty+amount)/(p.qty+qty):price;
+  p.qty+=qty;
+ }else if(action==="sell"){
+  if(p.qty<qty)return{ok:false,msg:fmt(t("errSell"),num(Math.max(0,p.qty)))};
+  S.cash+=amount-fee;
+  var gain=(price-p.avg)*qty-fee;
+  S.realizedToday+=gain;
+  p.qty-=qty;if(p.qty===0)p.avg=0;
+ }else if(action==="short"){
+  if(p.qty>0)return{ok:false,msg:t("errHasLong")};
+  var margin=amount*0.5;
+  if(shortExposure()+amount>equity())return{ok:false,msg:fmt(t("errExposure"),num(equity()))};
+  if(S.cash<margin+fee)return{ok:false,msg:fmt(t("errMargin"),num(margin+fee))};
+  S.cash-=margin+fee;
+  var oldShort=-p.qty;
+  p.avg=oldShort>0?(p.avg*oldShort+amount)/(oldShort+qty):price;
+  p.qty-=qty;p.margin+=margin;
+ }else if(action==="cover"){
+  if(-p.qty<qty)return{ok:false,msg:fmt(t("errCover"),num(Math.max(0,-p.qty)))};
+  var rel=p.margin*qty/(-p.qty);
+  var pnl=(p.avg-price)*qty-fee;
+  S.cash+=rel+pnl;
+  S.realizedToday+=pnl;
+  p.margin-=rel;p.qty+=qty;
+  if(p.qty===0){p.avg=0;p.margin=0;}
+ }
+ S.positions[tick]=p;
+ S.tradesToday++;
+ if(!quiet)toast(fmt(t("okTrade"),t(action),tick,num(qty),px(price)));
+ return{ok:true};
+}
+function checkForceCover(){
+ var exp=shortExposure();
+ if(exp<=0)return;
+ var eq=equity();
+ for(var tick in S.positions){
+  var p=S.positions[tick],cp=S.comp[tick];
+  if(p.qty<0&&(eq<0.3*exp||cp.price>p.avg*1.8)){
+   var qty=-p.qty;
+   executeTrade("cover",tick,qty,cp.price,true);
+   toast(fmt(t("forceCover"),tick));
+   exp=shortExposure();eq=equity();
+   if(exp<=0)break;
+  }
+ }
+}
+
+/* ================= 指標與形態 ================= */
+function candlesOf(cp,interval){
+ var out=[],bars=cp.bars;
+ for(var i=0;i<bars.length;i+=interval){
+  var chunk=bars.slice(i,i+interval);
+  var h=-Infinity,l=Infinity,v=0;
+  chunk.forEach(function(b){h=Math.max(h,b.h);l=Math.min(l,b.l);v+=b.v;});
+  out.push({day:chunk[0].day,min:chunk[0].min,o:chunk[0].o,h:h,l:l,
+    c:chunk[chunk.length-1].c,v:v});
+ }
+ return out;
+}
+function rsi(closes,period){
+ if(closes.length<period+1)return 50;
+ var gain=0,loss=0;
+ for(var i=closes.length-period;i<closes.length;i++){
+  var d=closes[i]-closes[i-1];
+  if(d>0)gain+=d;else loss-=d;
+ }
+ if(loss===0)return 100;
+ var rs=gain/loss;return Math.round(100-100/(1+rs));
+}
+var PATTERNS={
+ doji:{key:"patDoji",shortZh:"十",shortEn:"Doji",dir:0},
+ hammer:{key:"patHammer",shortZh:"錘",shortEn:"Hmr",dir:1},
+ shoot:{key:"patShoot",shortZh:"射",shortEn:"Star",dir:-1},
+ bullEng:{key:"patBullEng",shortZh:"吞↑",shortEn:"Eng↑",dir:1},
+ bearEng:{key:"patBearEng",shortZh:"吞↓",shortEn:"Eng↓",dir:-1},
+ morning:{key:"patMorning",shortZh:"晨",shortEn:"Morn",dir:1},
+ evening:{key:"patEvening",shortZh:"昏",shortEn:"Eve",dir:-1},
+ white3:{key:"pat3White",shortZh:"三白",shortEn:"3W",dir:1},
+ black3:{key:"pat3Black",shortZh:"三烏",shortEn:"3B",dir:-1}
+};
+function detectPatterns(candles){
+ var out=[],n=candles.length;
+ function body(c){return Math.abs(c.c-c.o);}
+ function range(c){return Math.max(1e-9,c.h-c.l);}
+ for(var i=Math.max(2,n-60);i<n;i++){
+  var c=candles[i],p=candles[i-1],p2=candles[i-2],type=null;
+  var up=c.h-Math.max(c.o,c.c),dn=Math.min(c.o,c.c)-c.l,bd=body(c),rg=range(c);
+  if(bd<rg*0.1)type="doji";
+  else if(dn>bd*2&&up<bd*0.6&&c.c>=c.o)type="hammer";
+  else if(up>bd*2&&dn<bd*0.6&&c.c<=c.o)type="shoot";
+  if(p.c<p.o&&c.c>c.o&&c.c>=p.o&&c.o<=p.c)type="bullEng";
+  if(p.c>p.o&&c.c<c.o&&c.c<=p.o&&c.o>=p.c)type="bearEng";
+  if(p2.c<p2.o&&body(p)<range(p)*0.35&&c.c>c.o&&c.c>(p2.o+p2.c)/2)type="morning";
+  if(p2.c>p2.o&&body(p)<range(p)*0.35&&c.c<c.o&&c.c<(p2.o+p2.c)/2)type="evening";
+  if(c.c>c.o&&p.c>p.o&&p2.c>p2.o&&c.c>p.c&&p.c>p2.c&&body(c)>rg*0.5)type="white3";
+  if(c.c<c.o&&p.c<p.o&&p2.c<p2.o&&c.c<p.c&&p.c<p2.c&&body(c)>rg*0.5)type="black3";
+  if(type)out.push({idx:i,type:type,dir:PATTERNS[type].dir});
+ }
+ return out;
+}
+function verdictOf(cp){
+ var bars=cp.bars,closes=bars.slice(-60).map(function(b){return b.c;});
+ var mom=closes.length>30?(closes[closes.length-1]/closes[closes.length-31]-1)*100:0;
+ var r=rsi(bars.slice(-40).map(function(b){return b.c;}),14);
+ var fb=0,fs=0;
+ ["big","mid","small"].forEach(function(s){fb+=cp.flow[s].b;fs+=cp.flow[s].s;});
+ var ratio=fs>0?fb/fs:1;
+ var candles=candlesOf(cp,S.chart.interval);
+ var pats=detectPatterns(candles);
+ var lastPat=pats.length?pats[pats.length-1]:null;
+ var score=0;
+ score+=Math.max(-35,Math.min(35,mom*9));
+ score+=(r-50)*0.55;
+ score+=Math.max(-25,Math.min(25,Math.log(Math.max(0.05,ratio))*22));
+ score+=Math.max(-20,Math.min(20,cp.sentiment*14));
+ if(lastPat)score+=lastPat.dir*12;
+ score=Math.max(-100,Math.min(100,Math.round(score)));
+ return{score:score,mom:mom,rsi:r,ratio:ratio,lastPat:lastPat,pats:pats,candles:candles};
+}
+
+/* ================= 畫面 ================= */
+function $(id){return document.getElementById(id);}
+function toast(msg){
+ var d=document.createElement("div");d.className="toast";d.textContent=msg;
+ $("toasts").appendChild(d);
+ setTimeout(function(){d.remove();},4200);
+}
+function updateHeader(){
+ $("appTitle").childNodes[0].textContent=t("title");
+ $("appSub").textContent=t("subtitle");
+ $("tabMarket").textContent=t("market");
+ $("tabPuzzle").textContent=t("puzzle");
+ $("tabHelp").textContent=t("help");
+ $("footNote").textContent=t("foot");
+ $("langZh").classList.toggle("on",S.lang==="zh");
+ $("langEn").classList.toggle("on",S.lang==="en");
+ var st=$("mktStatus");
+ if(!S.open){st.textContent=t("closed");st.className="status closed";}
+ else if(S.paused){st.textContent=t("paused");st.className="status";}
+ else{st.textContent=t("open");st.className="status open";}
+ $("clockLab").textContent=fmt(t("day"),S.day)+" · "+clockStr(S.clock);
+ document.documentElement.lang=S.lang==="zh"?"zh-Hant":"en";
+}
+function summaryHTML(){
+ var eq=equity(),dayPnl=eq-S.dayStartEquity,tot=eq-100000;
+ function cls(n){return n>0?"up":n<0?"down":"";}
+ return '<div class="summary">'+
+  '<div class="cell"><div class="lab">'+t("equity")+'</div><div class="val num" id="sumEq">'+money(eq)+'</div></div>'+
+  '<div class="cell"><div class="lab">'+t("cash")+'</div><div class="val num" id="sumCash">'+money(S.cash)+'</div></div>'+
+  '<div class="cell"><div class="lab">'+t("dayPnl")+'</div><div class="val num '+cls(dayPnl)+'" id="sumDay">'+(dayPnl>=0?"+":"")+money(dayPnl)+'</div></div>'+
+  '<div class="cell"><div class="lab">'+t("totalPnl")+'</div><div class="val num '+cls(tot)+'" id="sumTot">'+(tot>=0?"+":"")+money(tot)+'</div></div>'+
+  '</div>'+
+  '<div class="controls">'+
+   '<span class="group"><span class="glab">'+t("speed")+'</span><span class="seg" id="speedSeg">'+
+    '<button data-speed="0" class="'+(S.paused?"on":"")+'">⏸ '+t("pause")+'</button>'+
+    [1,2,5,10].map(function(v){return '<button data-speed="'+v+'" class="'+(!S.paused&&S.speed===v?"on":"")+'">'+v+'×</button>';}).join("")+
+   '</span></span>'+
+   '<span class="group"><span class="glab">'+t("difficulty")+'</span>'+
+    '<select class="diff" id="diffSel" aria-label="'+t("difficulty")+'">'+
+    Object.keys(DIFFS).map(function(k){return '<option value="'+k+'"'+(S.difficulty===k?" selected":"")+'>'+DIFFS[k][S.lang]+'</option>';}).join("")+
+    '</select></span>'+
+   '<span class="note" id="feeNote">'+fmt(t("feeNote"),(diff().fee*100).toFixed(2)+"%")+'</span>'+
+   (S.open?'<button class="btn small" id="skipCloseBtn">'+t("skipClose")+'</button>'
+          :'<button class="btn small primary" id="nextDayBtn">'+t("nextDay")+' →</button>')+
+   '<label class="switch"><input type="checkbox" id="newsPauseChk" aria-label="'+t("newsPause")+'"'+(S.newsPause?" checked":"")+'> '+t("newsPause")+'</label>'+
+  '</div>';
+}
+function bindSummary(root){
+ var seg=root.querySelector("#speedSeg");
+ if(seg)seg.addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  var v=+b.dataset.speed;
+  if(v===0)S.paused=true;else{S.paused=false;S.speed=v;}
+  updateHeader();renderAll();
+ });
+ var ds=root.querySelector("#diffSel");
+ if(ds)ds.addEventListener("change",function(){
+  S.difficulty=ds.value;
+  toast(t("difficulty")+"："+diff()[S.lang]+" · "+fmt(t("feeNote"),(diff().fee*100).toFixed(2)+"%"));
+  renderAll();
+ });
+ var sk=root.querySelector("#skipCloseBtn");
+ if(sk)sk.addEventListener("click",function(){skipToClose();});
+ var nd=root.querySelector("#nextDayBtn");
+ if(nd)nd.addEventListener("click",function(){nextDay();});
+ var np=root.querySelector("#newsPauseChk");
+ if(np)np.addEventListener("change",function(){S.newsPause=np.checked;});
+}
+function newsHTML(limit,onlyTick){
+ var items=S.news.filter(function(n){
+  if(onlyTick&&n.tick!==onlyTick)return false;
+  if(S.newsFilter!=="all"&&n.kind!==S.newsFilter)return false;
+  return true;
+ }).slice(0,limit);
+ if(!items.length)return '<div class="empty">'+t("noNews")+'</div>';
+ return items.map(function(n){
+  var tag=n.kind==="pos"?t("pos"):n.kind==="neg"?t("neg"):t("neu");
+  return '<div class="newsitem"><span class="tag '+n.kind+'">'+tag+'</span>'+
+   '<div><div class="nh"><b data-goto="'+n.tick+'">'+n.tick+'</b> '+esc(n[S.lang])+'</div>'+
+   '<div class="nt num">'+fmt(t("day"),n.day)+" "+clockStr(n.min)+'</div></div></div>';
+ }).join("");
+}
+function newsPanelHTML(onlyTick){
+ return '<section class="panel"><h2>'+t("news")+'</h2>'+
+  '<div class="seg" data-newsfilter style="margin-bottom:8px">'+
+  [["all",t("all")],["pos",t("pos")],["neu",t("neu")],["neg",t("neg")]].map(function(f){
+   return '<button data-f="'+f[0]+'" class="'+(S.newsFilter===f[0]?"on":"")+'">'+f[1]+'</button>';}).join("")+
+  '</div><div data-newslist="'+(onlyTick||"")+'">'+newsHTML(onlyTick?8:14,onlyTick)+'</div></section>';
+}
+function renderNewsLists(){
+ document.querySelectorAll("[data-newslist]").forEach(function(el){
+  el.innerHTML=newsHTML(el.dataset.newslist?8:14,el.dataset.newslist||null);
+ });
+}
+function preTradesHTML(){
+ if(!S.preTrades.length)return "";
+ return '<section class="panel"><h2>'+t("preTrades")+'</h2><ul class="plainlist">'+
+  S.preTrades.map(function(q){
+   return '<li><span><b>'+q.tick+'</b> '+t(q.action)+' '+num(q.qty)+' '+t("shares")+'</span>'+
+    '<button class="btn small" data-cancelpre="'+q.id+'">'+t("cancel")+'</button></li>';
+  }).join("")+'</ul><div class="note">'+t("closedQueueNote")+'</div></section>';
+}
+function renderMarket(){
+ var el=$("viewMarket");
+ if(S.view==="company"&&S.current){renderCompany(el);return;}
+ var rows=COMPANIES.map(function(c){
+  var cp=S.comp[c.tick],chg=(cp.price/cp.prevClose-1)*100,p=posOf(c.tick);
+  var badge=p.qty>0?'<span class="posbadge">'+fmt(t("longBadge"),num(p.qty))+'</span>'
+    :p.qty<0?'<span class="posbadge">'+fmt(t("shortBadge"),num(-p.qty))+'</span>':"";
+  return '<button class="crow" data-company="'+c.tick+'">'+
+   '<span><span class="tick">'+c.tick+'</span>'+badge+'<br><span class="cname">'+esc(compName(c))+'</span></span>'+
+   '<canvas class="spark" data-spark="'+c.tick+'" width="96" height="40" style="width:96px;height:40px"></canvas>'+
+   '<span class="px"><span class="p num" data-px="'+c.tick+'">'+px(cp.price)+'</span><br>'+
+   '<span class="c num '+(chg>=0?"up":"down")+'" data-chg="'+c.tick+'">'+pct(chg)+'</span></span></button>';
+ }).join("");
+ el.innerHTML='<div class="reset-note">'+t("resetNote")+'</div>'+summaryHTML()+
+  '<h2 style="font-size:16px;margin:14px 0 8px">'+t("companies")+'</h2>'+
+  '<div class="clist">'+rows+'</div>'+preTradesHTML()+newsPanelHTML(null);
+ bindSummary(el);bindCommon(el);drawSparks();
+}
+function drawSparks(){
+ document.querySelectorAll("[data-spark]").forEach(function(cv){
+  var cp=S.comp[cv.dataset.spark];
+  var data=cp.bars.slice(-90).map(function(b){return b.c;});
+  var ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+  var mn=Math.min.apply(null,data),mx=Math.max.apply(null,data);
+  if(mx-mn<1e-9){mx+=0.01;mn-=0.01;}
+  var up=cp.price>=cp.prevClose;
+  var col=getComputedStyle(document.documentElement).getPropertyValue(up?"--up":"--down").trim();
+  ctx.clearRect(0,0,W,H);ctx.beginPath();
+  data.forEach(function(v,i){
+   var x=i/(data.length-1)*(W-4)+2,y=H-3-(v-mn)/(mx-mn)*(H-6);
+   i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+  });
+  ctx.strokeStyle=col;ctx.lineWidth=1.8;ctx.stroke();
+ });
+}
+function bindCommon(root){
+ root.querySelectorAll("[data-company]").forEach(function(b){
+  b.addEventListener("click",function(){openCompany(b.dataset.company);});
+ });
+ root.querySelectorAll("[data-goto]").forEach(function(b){
+  b.addEventListener("click",function(){openCompany(b.dataset.goto);});
+ });
+ root.querySelectorAll("[data-cancelpre]").forEach(function(b){
+  b.addEventListener("click",function(){
+   S.preTrades=S.preTrades.filter(function(q){return q.id!==+b.dataset.cancelpre;});
+   renderAll();
+  });
+ });
+ var nf=root.querySelector("[data-newsfilter]");
+ if(nf)nf.addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  S.newsFilter=b.dataset.f;renderAll();
+ });
+}
+function openCompany(tick){
+ S.current=tick;S.view="company";S.tab="market";
+ S.chart.follow=true;S.chart.visible=78;S.chart.cross=-1;
+ var p=posOf(tick);
+ S.tradeAction=p.qty<0?"cover":"buy";
+ S.tradeQty=Math.max(10,Math.min(1000,Math.round(10000/S.comp[tick].price/10)*10));
+ syncTabs();renderAll();
+ window.scrollTo(0,0);
+}
+
+function renderCompany(el){
+ var c=COMPANIES.filter(function(x){return x.tick===S.current;})[0];
+ var cp=S.comp[c.tick],chg=(cp.price/cp.prevClose-1)*100;
+ var ch=S.chart;
+ el.innerHTML=summaryHTML()+
+ '<button class="backbtn" id="backBtn">'+t("back")+'</button>'+
+ '<div class="chead"><span class="tick">'+c.tick+'</span><span class="cname">'+esc(compName(c))+'</span>'+
+  '<span class="bigpx num" id="coPx">'+px(cp.price)+'</span>'+
+  '<span class="bigchg num '+(chg>=0?"up":"down")+'" id="coChg">'+pct(chg)+'</span></div>'+
+ '<section class="panel" style="margin-top:8px">'+
+  '<div class="charttools">'+
+   '<span class="seg" id="chartModeSeg">'+
+    '<button data-mode="line" class="'+(ch.mode==="line"?"on":"")+'">'+t("line")+'</button>'+
+    '<button data-mode="k" class="'+(ch.mode==="k"?"on":"")+'">'+t("kline")+'</button></span>'+
+   '<span class="seg" id="chartIntSeg">'+[1,5,15,30].map(function(v){
+     return '<button data-int="'+v+'" class="'+(ch.interval===v?"on":"")+'">'+v+t("min")+'</button>';}).join("")+'</span>'+
+   '<span class="spacer"></span>'+
+   '<span class="seg"><button id="zoomOut" aria-label="Zoom out">−</button>'+
+   '<button id="zoomIn" aria-label="Zoom in">＋</button></span>'+
+   '<span class="zoomlab num" id="zoomLab">1.0×</span>'+
+   '<button class="btn small" id="zoomResetBtn">'+t("zoomReset")+'</button>'+
+  '</div>'+
+  '<canvas class="chart" id="mainChart"></canvas>'+
+  '<div class="readout num" id="chartReadout"></div>'+
+  '<div class="charttools"><span class="glab note">'+t("patterns")+'</span>'+
+   '<span class="seg" id="patSeg">'+[["off",t("patOff")],["simple",t("patSimple")],["full",t("patFull")]].map(function(f){
+     return '<button data-pat="'+f[0]+'" class="'+(ch.patMode===f[0]?"on":"")+'">'+f[1]+'</button>';}).join("")+'</span>'+
+   '<span class="note" id="patList"></span></div>'+
+ '</section>'+
+ '<div class="grid2"><div>'+tradePanelHTML(c)+verdictHTML(c)+'</div>'+
+ '<div>'+queueFlowHTML(c)+newsPanelHTML(c.tick)+'</div></div>'+preTradesHTML();
+ bindSummary(el);bindCommon(el);bindCompany(el,c);
+ drawMainChart();updateCompanyPanels();
+}
+function tradePanelHTML(c){
+ var cp=S.comp[c.tick],p=posOf(c.tick),a=S.tradeAction;
+ var posHtml=p.qty===0?'<div class="empty">'+t("noPos")+'</div>':
+  '<div class="kv"><span class="k">'+(p.qty>0?fmt(t("longBadge"),num(p.qty)):fmt(t("shortBadge"),num(-p.qty)))+'</span>'+
+  '<span class="v num">'+money(Math.abs(p.qty)*cp.price)+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("avgCost")+'</span><span class="v num">'+money2(p.avg)+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("unreal")+'</span><span class="v num" id="posUnreal"></span></div>'+
+  (p.qty<0?'<div class="kv"><span class="k">'+t("marginReq")+'</span><span class="v num">'+money(p.margin)+'</span></div>':"");
+ return '<section class="panel"><h2>'+t("trade")+' · '+c.tick+'</h2>'+
+  '<div class="tradeactions" id="tradeActions">'+
+   ["buy","sell","short","cover"].map(function(x){
+    return '<button data-act="'+x+'" class="'+(a===x?"on-"+x:"")+'">'+t(x)+'</button>';}).join("")+
+  '</div>'+
+  '<div class="kv"><span class="k">'+t("qty")+'</span><span class="v num" id="maxQtyLab"></span></div>'+
+  '<div class="qtyrow">'+
+   '<button class="stepper" data-step="-100">−100</button><button class="stepper" data-step="-10">−10</button>'+
+   '<input type="number" id="qtyInput" min="1" step="10" value="'+S.tradeQty+'" inputmode="numeric" aria-label="'+t("qty")+'">'+
+   '<button class="stepper" data-step="10">+10</button><button class="stepper" data-step="100">+100</button>'+
+  '</div>'+
+  '<input type="range" id="qtyLever" min="0" max="100" value="10" aria-label="'+t("qty")+'">'+
+  '<div class="kv"><span class="k">'+t("estAmt")+'</span><span class="v num" id="estAmt"></span></div>'+
+  '<div class="kv"><span class="k" id="feeLab">'+t("fee")+'</span><span class="v num" id="estFee"></span></div>'+
+  (a==="short"?'<div class="kv"><span class="k">'+t("marginReq")+'</span><span class="v num" id="estMargin"></span></div>':"")+
+  (!S.open?'<div class="note" style="margin-top:6px">'+t("closedQueueNote")+'</div>':"")+
+  '<button class="bigtrade '+a+'" id="doTradeBtn">'+(S.open?t(a):t("queueTrade")+" · "+t(a))+'</button>'+
+  '<div class="trademsg" id="tradeMsg"></div>'+
+  '<h3>'+t("position")+'</h3>'+posHtml+
+  '<div class="note" style="margin-top:8px">'+t("shortRules")+'</div></section>';
+}
+function verdictHTML(c){
+ return '<section class="panel"><h2>'+t("verdict")+'</h2><div id="verdictBody"></div></section>';
+}
+function queueFlowHTML(c){
+ return '<section class="panel"><h2>'+t("ordersInHand")+'</h2>'+
+  '<div class="tuglabs"><span class="up">'+t("buyQueue")+' <span class="num" id="qBuyN"></span></span>'+
+  '<span class="down"><span class="num" id="qSellN"></span> '+t("sellQueue")+'</span></div>'+
+  '<div class="tug"><div class="b num" id="qBuyBar"></div><div class="s num" id="qSellBar"></div></div>'+
+  '<div class="note" id="queueNote"></div>'+
+  '<h3>'+t("orderFlow")+'</h3><div id="flowBody"></div></section>';
+}
+function updateCompanyPanels(){
+ if(S.view!=="company"||!S.current)return;
+ var cp=S.comp[S.current],p=posOf(S.current);
+ var chg=(cp.price/cp.prevClose-1)*100;
+ var pxEl=$("coPx"),chgEl=$("coChg");
+ if(pxEl)pxEl.textContent=px(cp.price);
+ if(chgEl){chgEl.textContent=pct(chg);chgEl.className="bigchg num "+(chg>=0?"up":"down");}
+ // 交易估算
+ var a=S.tradeAction,qty=Math.max(0,Math.floor(S.tradeQty)||0);
+ var mx=maxQty(a,S.current);
+ var mq=$("maxQtyLab");
+ if(mq)mq.textContent=fmt(t("maxQty"),t(a),num(mx));
+ var amt=qty*cp.price;
+ if($("estAmt"))$("estAmt").textContent=money(amt);
+ if($("estFee"))$("estFee").textContent=money(feeFor(amt))+" ("+(diff().fee*100).toFixed(2)+"%)";
+ if($("estMargin"))$("estMargin").textContent=money(amt*0.5);
+ var lever=$("qtyLever");
+ if(lever&&document.activeElement!==lever)
+  lever.value=mx>0?Math.min(100,Math.round(qty/mx*100)):0;
+ var pu=$("posUnreal");
+ if(pu&&p.qty!==0){
+  var un=p.qty>0?(cp.price-p.avg)*p.qty:(p.avg-cp.price)*(-p.qty);
+  pu.textContent=(un>=0?"+":"")+money(un);
+  pu.className="v num "+(un>=0?"up":"down");
+ }
+ // 排隊盤
+ var qb=Math.round(cp.queueBuy),qs=Math.round(cp.queueSell);
+ if($("qBuyN"))$("qBuyN").textContent=num(qb);
+ if($("qSellN"))$("qSellN").textContent=num(qs);
+ var logB=Math.log10(qb+10),logS=Math.log10(qs+10);
+ var wB=logB/(logB+logS)*100;
+ if($("qBuyBar")){$("qBuyBar").style.width=wB+"%";
+  $("qBuyBar").textContent=Math.round(qb/(qb+qs)*100)+"%";}
+ if($("qSellBar")){$("qSellBar").style.width=(100-wB)+"%";
+  $("qSellBar").textContent=Math.round(qs/(qb+qs)*100)+"%";}
+ if($("queueNote"))$("queueNote").textContent=S.open?"":t("queueClosedNote");
+ // 資金流
+ var fb=$("flowBody");
+ if(fb){
+  var maxF=1;
+  ["big","mid","small"].forEach(function(s){maxF=Math.max(maxF,cp.flow[s].b,cp.flow[s].s);});
+  fb.innerHTML=["big","mid","small"].map(function(s){
+   var lab=s==="big"?t("bigBill"):s==="mid"?t("midBill"):t("smallBill");
+   return '<div class="flowrow"><span><b>'+lab+'</b></span>'+
+    '<div class="flowbar buy"><i style="width:'+(cp.flow[s].b/maxF*100)+'%"></i><span class="num">'+t("buySide")+" "+money(cp.flow[s].b)+'</span></div>'+
+    '<div class="flowbar sell"><i style="width:'+(cp.flow[s].s/maxF*100)+'%"></i><span class="num">'+t("sellSide")+" "+money(cp.flow[s].s)+'</span></div></div>';
+  }).join("");
+ }
+ // 好淡判斷
+ var vb=$("verdictBody");
+ if(vb){
+  var v=verdictOf(cp);
+  var word=v.score>=18?t("bullish"):v.score<=-18?t("bearish"):t("neutralV");
+  var wcls=v.score>=18?"up":v.score<=-18?"down":"";
+  var conf=Math.min(95,45+Math.abs(v.score)/2);
+  var patName=v.lastPat?t(PATTERNS[v.lastPat.type].key):t("none");
+  var sent=cp.sentiment>0.25?t("sentPos"):cp.sentiment<-0.25?t("sentNeg"):t("sentNeu");
+  var rsiLab=v.rsi>=65?t("rsiHot"):v.rsi<=35?t("rsiCold"):t("rsiMid");
+  var wasOpen=vb.querySelector("details")&&vb.querySelector("details").open;
+  vb.innerHTML='<div class="verdict"><span class="vword '+wcls+'">'+word+'</span>'+
+   '<span class="conf num">'+fmt(t("confidence"),Math.round(conf))+' · '+v.score+'</span></div>'+
+   '<div class="meter"><div class="needle" style="left:'+((v.score+100)/2)+'%"></div></div>'+
+   '<details class="reason"'+(wasOpen?" open":"")+'><summary>'+t("why")+'</summary><ul>'+
+   '<li>'+fmt(t("rMom"),(v.mom>=0?"+":"")+v.mom.toFixed(2))+'</li>'+
+   '<li>'+fmt(t("rRsi"),v.rsi,rsiLab)+'</li>'+
+   '<li>'+fmt(t("rFlow"),v.ratio.toFixed(2))+'</li>'+
+   '<li>'+fmt(t("rNews"),sent)+'</li>'+
+   '<li>'+fmt(t("rPat"),patName)+'</li></ul></details>';
+  var pl=$("patList");
+  if(pl){
+   var recent=v.pats.slice(-4).reverse();
+   pl.textContent=recent.length?t("patternList")+"："+recent.map(function(x){
+     return t(PATTERNS[x.type].key);}).join("、"):t("noPattern");
+  }
+ }
+}
+function bindCompany(el,c){
+ $("backBtn").addEventListener("click",function(){S.view="list";S.current=null;renderAll();});
+ $("chartModeSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;S.chart.mode=b.dataset.mode;renderAll();});
+ $("chartIntSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  S.chart.interval=+b.dataset.int;S.chart.follow=true;S.chart.visible=78;renderAll();});
+ $("patSeg").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;S.chart.patMode=b.dataset.pat;renderAll();});
+ $("zoomIn").addEventListener("click",function(){zoomChart(1.5);});
+ $("zoomOut").addEventListener("click",function(){zoomChart(1/1.5);});
+ $("zoomResetBtn").addEventListener("click",function(){
+  S.chart.visible=78;S.chart.follow=true;S.chart.cross=-1;drawMainChart();});
+ $("tradeActions").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  S.tradeAction=b.dataset.act;
+  var mx=maxQty(S.tradeAction,c.tick);
+  if(S.tradeQty>mx&&mx>0)S.tradeQty=mx;
+  renderAll();
+ });
+ var qi=$("qtyInput");
+ qi.addEventListener("input",function(){
+  S.tradeQty=Math.max(0,Math.floor(+qi.value)||0);updateCompanyPanels();});
+ el.querySelectorAll("[data-step]").forEach(function(b){
+  b.addEventListener("click",function(){
+   S.tradeQty=Math.max(1,(Math.floor(S.tradeQty)||0)+(+b.dataset.step));
+   qi.value=S.tradeQty;updateCompanyPanels();
+  });
+ });
+ var lever=$("qtyLever");
+ lever.addEventListener("input",function(){
+  var mx=maxQty(S.tradeAction,c.tick);
+  S.tradeQty=Math.max(1,Math.round(mx*(+lever.value)/100));
+  qi.value=S.tradeQty;updateCompanyPanels();
+ });
+ $("doTradeBtn").addEventListener("click",function(){
+  var qty=Math.floor(S.tradeQty)||0,msg=$("tradeMsg");
+  if(qty<=0){msg.textContent=t("errQty");msg.className="trademsg err";return;}
+  if(!S.open){
+   S.preTrades.push({id:S.preSeq++,action:S.tradeAction,tick:c.tick,qty:qty});
+   toast(fmt(t("okQueue"),t(S.tradeAction),c.tick,num(qty)));
+   renderAll();return;
+  }
+  var r=executeTrade(S.tradeAction,c.tick,qty,cp_price(c.tick),false);
+  if(!r.ok){msg.textContent=r.msg;msg.className="trademsg err";return;}
+  renderAll();
+ });
+ attachChartGestures($("mainChart"));
+}
+function cp_price(tick){return S.comp[tick].price;}
+
+/* ================= 圖表（放大／平移／十字線） ================= */
+function chartWindow(candles){
+ var ch=S.chart,total=candles.length;
+ var visible=Math.max(8,Math.min(total,Math.round(ch.visible)));
+ var end=ch.follow?total:Math.max(visible,Math.min(total,ch.end));
+ var start=Math.max(0,end-visible);
+ ch.zoom=78/Math.max(8,visible);
+ return{start:start,end:end,visible:end-start};
+}
+function zoomChart(factor){
+ var ch=S.chart;
+ ch.visible=Math.max(8,Math.min(600,ch.visible/factor));
+ if(ch.visible>=78){ch.visible=78;ch.follow=true;}
+ drawMainChart();
+}
+function cssVar(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+function drawMainChart(){
+ var cv=$("mainChart");
+ if(!cv||S.view!=="company"||!S.current)return;
+ var cp=S.comp[S.current],ch=S.chart;
+ var candles=candlesOf(cp,ch.interval);
+ var win=chartWindow(candles);
+ var data=candles.slice(win.start,win.end);
+ if(!data.length)return;
+ var dpr=window.devicePixelRatio||1;
+ var W=cv.clientWidth,H=cv.clientHeight;
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;}
+ var ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,W,H);
+ var padR=58,padB=24,padT=14,padL=8;
+ var plotW=W-padL-padR,plotH=H-padT-padB;
+ var mn=Infinity,mx=-Infinity;
+ data.forEach(function(d){mn=Math.min(mn,d.l);mx=Math.max(mx,d.h);});
+ mn=Math.min(mn,cp.open);mx=Math.max(mx,cp.open);
+ var pad=(mx-mn)*0.08||0.1;mn-=pad;mx+=pad;
+ function X(i){return padL+(data.length===1?plotW/2:i/(data.length-1)*plotW);}
+ function Y(v){return padT+(mx-v)/(mx-mn)*plotH;}
+ var grid=cssVar("--chart-grid"),muted=cssVar("--muted"),
+     up=cssVar("--up"),down=cssVar("--down"),ink=cssVar("--ink"),accent=cssVar("--accent");
+ // 格線與價錢標籤（放大後更密）
+ var rows=ch.zoom>=2.2?8:ch.zoom>=1.4?6:4;
+ ctx.font="11px sans-serif";ctx.textBaseline="middle";
+ for(var g=0;g<=rows;g++){
+  var val=mn+(mx-mn)*g/rows,y=Y(val);
+  ctx.strokeStyle=grid;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+plotW,y);ctx.stroke();
+  ctx.fillStyle=muted;ctx.textAlign="left";
+  ctx.fillText(px(val),padL+plotW+6,y);
+ }
+ // 時間標籤（放大後更密）
+ var wantLabels=ch.zoom>=2.2?9:ch.zoom>=1.4?7:5;
+ var step=Math.max(1,Math.floor(data.length/wantLabels));
+ ctx.textAlign="center";
+ for(var i=0;i<data.length;i+=step){
+  var d=data[i];
+  ctx.fillStyle=muted;
+  var lab=clockStr(d.min);
+  if(ch.zoom>=1.8&&d.day!==S.day)lab=fmt(t("day"),d.day)+" "+lab;
+  ctx.fillText(lab,X(i),H-padB/2);
+  ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(X(i),padT);ctx.lineTo(X(i),padT+plotH);ctx.stroke();
+ }
+ // 日界線
+ for(var j=1;j<data.length;j++){
+  if(data[j].day!==data[j-1].day){
+   ctx.strokeStyle=accent;ctx.setLineDash([2,4]);
+   ctx.beginPath();ctx.moveTo(X(j),padT);ctx.lineTo(X(j),padT+plotH);ctx.stroke();
+   ctx.setLineDash([]);
+  }
+ }
+ // 開市價虛線
+ ctx.strokeStyle=accent;ctx.setLineDash([6,4]);ctx.lineWidth=1.2;
+ ctx.beginPath();ctx.moveTo(padL,Y(cp.open));ctx.lineTo(padL+plotW,Y(cp.open));ctx.stroke();
+ ctx.setLineDash([]);
+ ctx.fillStyle=accent;ctx.textAlign="left";
+ ctx.fillText(t("openPrice")+" "+px(cp.open),padL+4,Y(cp.open)-9);
+ // 主圖
+ var bw=Math.max(1.5,plotW/data.length*0.62);
+ if(ch.mode==="k"){
+  data.forEach(function(d,i){
+   var col=d.c>=d.o?up:down,x=X(i);
+   ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=1;
+   ctx.beginPath();ctx.moveTo(x,Y(d.h));ctx.lineTo(x,Y(d.l));ctx.stroke();
+   var y1=Y(Math.max(d.o,d.c)),y2=Y(Math.min(d.o,d.c));
+   ctx.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1));
+  });
+ }else{
+  ctx.beginPath();
+  data.forEach(function(d,i){i?ctx.lineTo(X(i),Y(d.c)):ctx.moveTo(X(i),Y(d.c));});
+  ctx.strokeStyle=cp.price>=cp.open?up:down;ctx.lineWidth=2;ctx.stroke();
+  ctx.lineTo(X(data.length-1),padT+plotH);ctx.lineTo(X(0),padT+plotH);ctx.closePath();
+  ctx.globalAlpha=0.10;ctx.fillStyle=cp.price>=cp.open?up:down;ctx.fill();ctx.globalAlpha=1;
+  if(ch.zoom>=1.8){ // 放大後顯示每點
+   ctx.fillStyle=ink;
+   data.forEach(function(d,i){ctx.beginPath();ctx.arc(X(i),Y(d.c),2,0,7);ctx.fill();});
+  }
+ }
+ // 形態標示
+ if(ch.patMode!=="off"){
+  var pats=detectPatterns(candles).filter(function(p){
+   return p.idx>=win.start&&p.idx<win.end;});
+  var maxLab=ch.zoom>=2.2?12:9;
+  if(pats.length>maxLab){
+   var keep=[],stride=pats.length/maxLab;
+   for(var pi=0;pi<maxLab;pi++)keep.push(pats[Math.floor(pi*stride)]);
+   if(keep[keep.length-1]!==pats[pats.length-1])keep.push(pats[pats.length-1]);
+   pats=keep;
+  }
+  ctx.font="bold 11px sans-serif";ctx.textAlign="center";
+  pats.forEach(function(p){
+   var i=p.idx-win.start,d=data[i];
+   var full=ch.patMode==="full"||ch.zoom>=2.2;
+   var lab=full?t(PATTERNS[p.type].key)
+     :(S.lang==="zh"?PATTERNS[p.type].shortZh:PATTERNS[p.type].shortEn);
+   var col=p.dir>0?up:p.dir<0?down:muted;
+   ctx.fillStyle=col;
+   var y=p.dir>=0?Y(d.l)+14:Y(d.h)-14;
+   ctx.beginPath();
+   if(p.dir>=0){ctx.moveTo(X(i),Y(d.l)+4);ctx.lineTo(X(i)-5,Y(d.l)+12);ctx.lineTo(X(i)+5,Y(d.l)+12);}
+   else{ctx.moveTo(X(i),Y(d.h)-4);ctx.lineTo(X(i)-5,Y(d.h)-12);ctx.lineTo(X(i)+5,Y(d.h)-12);}
+   ctx.closePath();ctx.fill();
+   ctx.fillText(lab,X(i),y+(p.dir>=0?8:-8));
+  });
+ }
+ // 十字線
+ var crossIdx=ch.cross>=win.start&&ch.cross<win.end?ch.cross-win.start:-1;
+ if(crossIdx>=0){
+  var cd=data[crossIdx];
+  ctx.strokeStyle=muted;ctx.setLineDash([3,3]);
+  ctx.beginPath();ctx.moveTo(X(crossIdx),padT);ctx.lineTo(X(crossIdx),padT+plotH);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(padL,Y(cd.c));ctx.lineTo(padL+plotW,Y(cd.c));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=ink;ctx.beginPath();ctx.arc(X(crossIdx),Y(cd.c),3.5,0,7);ctx.fill();
+ }
+ // 讀數
+ var ro=$("chartReadout"),zl=$("zoomLab");
+ if(zl)zl.textContent=ch.zoom.toFixed(1)+"×";
+ if(ro){
+  var focus=crossIdx>=0?data[crossIdx]:data[data.length-1];
+  if(ch.zoom>=1.4||crossIdx>=0){
+   ro.innerHTML="<b>"+clockStr(focus.min)+"</b> · "+
+    fmt(t("ohlc"),px(focus.o),px(focus.h),px(focus.l),px(focus.c))+
+    " · "+fmt(t("volLab"),num(focus.v));
+  }else{
+   ro.innerHTML=t("lastPrice")+" <b>"+px(cp.price)+"</b> · "+t("openPrice")+" "+px(cp.open);
+  }
+ }
+ cv._win=win;cv._candles=candles;cv._plot={padL:padL,plotW:plotW};
+}
+function attachChartGestures(cv){
+ var pointers=new Map(),lastX=0,pinchDist=0,moved=0,lastTap=0;
+ function idxFromEvent(e){
+  var rect=cv.getBoundingClientRect(),win=cv._win,plot=cv._plot;
+  if(!win||!plot)return -1;
+  var x=e.clientX-rect.left;
+  var frac=(x-plot.padL)/plot.plotW;
+  var i=Math.round(frac*(win.visible-1));
+  return win.start+Math.max(0,Math.min(win.visible-1,i));
+ }
+ cv.addEventListener("pointerdown",function(e){
+  cv.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  lastX=e.clientX;moved=0;
+  if(pointers.size===2){
+   var pts=[...pointers.values()];
+   pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+  }else{
+   S.chart.cross=idxFromEvent(e);drawMainChart();
+  }
+ });
+ cv.addEventListener("pointermove",function(e){
+  if(e.pointerType==="mouse"&&pointers.size===0){
+   S.chart.cross=idxFromEvent(e);drawMainChart();return;
+  }
+  if(!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pointers.size===2){
+   var pts=[...pointers.values()];
+   var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+   if(pinchDist>0&&Math.abs(d-pinchDist)>6){
+    zoomChart(d/pinchDist);pinchDist=d;
+   }
+   return;
+  }
+  var dx=e.clientX-lastX;lastX=e.clientX;moved+=Math.abs(dx);
+  if(S.chart.zoom>1.05&&moved>4){
+   var win=cv._win,plot=cv._plot;
+   if(win&&plot){
+    var shift=Math.round(-dx/plot.plotW*win.visible);
+    if(shift!==0){
+     var total=cv._candles.length;
+     var end=(S.chart.follow?total:S.chart.end)+shift;
+     end=Math.max(win.visible,Math.min(total,end));
+     S.chart.end=end;S.chart.follow=end>=total;
+     drawMainChart();
+    }
+   }
+  }else{
+   S.chart.cross=idxFromEvent(e);drawMainChart();
+  }
+ });
+ function release(e){
+  pointers.delete(e.pointerId);
+  var now=Date.now();
+  if(moved<6&&now-lastTap<320){ // 雙擊／雙敲重設
+   S.chart.visible=78;S.chart.follow=true;S.chart.cross=-1;drawMainChart();
+  }
+  lastTap=now;
+ }
+ cv.addEventListener("pointerup",release);
+ cv.addEventListener("pointercancel",release);
+ cv.addEventListener("wheel",function(e){
+  e.preventDefault();
+  zoomChart(e.deltaY<0?1.2:1/1.2);
+ },{passive:false});
+}
+
+/* ================= 每日謎題 ================= */
+var PUZ_EPISODES=[
+ {tick:"BUBB",cat:{zh:"消費熱潮",en:"Consumer boom"},dir:"buy",trend:0.16,vol:0.9},
+ {tick:"PIXL",cat:{zh:"遊戲發佈",en:"Game launch"},dir:"buy",trend:0.22,vol:1.4},
+ {tick:"KITE",cat:{zh:"訂單落空",en:"Lost contract"},dir:"sell",trend:-0.18,vol:1.3},
+ {tick:"TART",cat:{zh:"穩步擴張",en:"Steady expansion"},dir:"buy",trend:0.11,vol:0.7},
+ {tick:"ROBO",cat:{zh:"成本急升",en:"Cost surge"},dir:"sell",trend:-0.14,vol:1.1},
+ {tick:"SOLA",cat:{zh:"政策利好",en:"Policy tailwind"},dir:"buy",trend:0.19,vol:1.2},
+ {tick:"PAWS",cat:{zh:"投訴風波",en:"Complaint storm"},dir:"sell",trend:-0.12,vol:0.8},
+ {tick:"MOON",cat:{zh:"旅遊旺季",en:"Tourism peak"},dir:"buy",trend:0.13,vol:0.85},
+ {tick:"HARB",cat:{zh:"燃油漲價",en:"Fuel price spike"},dir:"sell",trend:-0.16,vol:1.0},
+ {tick:"NOOD",cat:{zh:"分店大排長龍",en:"Queues at new branch"},dir:"buy",trend:0.15,vol:0.95},
+ {tick:"PIXL",cat:{zh:"延遲推出",en:"Launch delayed"},dir:"sell",trend:-0.21,vol:1.5},
+ {tick:"SOLA",cat:{zh:"補貼退坡",en:"Subsidy cut"},dir:"sell",trend:-0.13,vol:1.1}
+];
+var P={phase:"idle",ep:null,pre:[],post:[],entry:100,choice:null,
+ stop:95,target:108,officialStop:95,officialTarget:108,
+ timer:null,deadline:0,bufferUntil:0,retry:false,score:null,practiceSeq:0,revealed:false,
+ hints:[],wrongKind:null};
+/* 接受範圍：官方線 ±3.5。未入範圍只講太高／太低同要向邊邊調，唔開估官方線位。 */
+var PUZ_TOL=3.5;
+function puzLineHint(kind,yours,official){
+ if(yours>official+PUZ_TOL)return{kind:kind,rel:"high"};
+ if(yours<official-PUZ_TOL)return{kind:kind,rel:"low"};
+ return{kind:kind,rel:"ok"};
+}
+function puzHintText(h){
+ if(h.kind==="dir"){
+  if(h.rel==="high")return t("puzDirTooHigh");
+  if(h.rel==="low")return t("puzDirTooLow");
+  return t(P.ep.dir==="buy"?"puzDirTimeoutBuy":"puzDirTimeoutSell");
+ }
+ var name=t(h.kind==="stop"?"puzStop":"puzTarget");
+ if(h.rel==="high")return fmt(t("puzTooHigh"),name);
+ if(h.rel==="low")return fmt(t("puzTooLow"),name);
+ return fmt(t("puzLineOk"),name);
+}
+function puzHintsHTML(titleKey){
+ if(!P.hints.length)return "";
+ return '<div class="puz-hint">'+(titleKey?'<b>'+t(titleKey)+'</b>':"")+'<ul>'+
+  P.hints.map(function(h){return '<li>'+esc(puzHintText(h))+'</li>';}).join("")+
+  '</ul></div>';
+}
+function puzEpisodeForNow(){
+ var now=new Date();
+ var quarter=Math.floor(now.getHours()/6);
+ var seed=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
+ var idx=(seed*4+quarter)%PUZ_EPISODES.length;
+ return{ep:PUZ_EPISODES[idx],seed:seed*10+quarter};
+}
+function buildPuzzle(ep,seed){
+ var rnd=seeded(seed*7919+13);
+ function rn(){var u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+ var dirSign=ep.dir==="buy"?1:-1;
+ var price=100,pre=[];
+ for(var i=0;i<60;i++){
+  var o=price,h=o,l=o;
+  var drift=dirSign*Math.abs(ep.trend)*0.7/60+(i>=45?dirSign*0.0016:0);
+  for(var k=0;k<4;k++){price*=Math.exp(drift/4+ep.vol*0.0035*rn());
+   h=Math.max(h,price);l=Math.min(l,price);}
+  var volBase=40000*(1+i/45*(dirSign>0?1.1:1.3))*(0.6+rnd()*0.9);
+  pre.push({o:o,h:h,l:l,c:price,v:Math.round(volBase)});
+ }
+ // 尾段三支K線同答案方向對齊，令形態指標可推論
+ for(var s2=57;s2<60;s2++){
+  var b0=pre[s2],step=dirSign*0.009;
+  b0.c=b0.o*(1+step);
+  b0.h=Math.max(b0.o,b0.c)*1.0015;
+  b0.l=Math.min(b0.o,b0.c)*0.9985;
+  if(s2<59)pre[s2+1].o=b0.c;
+ }
+ price=pre[59].c;
+ // 入場價定格為 100，成段按比例縮放，指標方向不變
+ var scale=100/pre[pre.length-1].c;
+ pre=pre.map(function(b){return{o:b.o*scale,h:b.h*scale,l:b.l*scale,c:b.c*scale,v:b.v};});
+ var recent=pre.slice(-8);
+ var sup=Math.min.apply(null,recent.map(function(b){return b.l;}));
+ var res=Math.max.apply(null,recent.map(function(b){return b.h;}));
+ var officialStop,officialTarget;
+ if(ep.dir==="buy"){
+  officialStop=Math.max(90,Math.min(97.5,sup-0.6));
+  officialTarget=Math.min(114,Math.max(104.5,res+3.5));
+ }else{
+  officialStop=Math.min(110,Math.max(102.5,res+0.6));
+  officialTarget=Math.max(86,Math.min(95.5,sup-3.5));
+ }
+ // 之後走勢：先到官方目標，再回吐少少
+ var post=[],p2=100;
+ var goal=officialTarget+(ep.dir==="buy"?1.2:-1.2);
+ for(var j=0;j<40;j++){
+  var oo=p2,hh=oo,ll=oo;
+  var pull=(goal-p2)*0.085;
+  for(var k2=0;k2<4;k2++){p2+=pull/4+ep.vol*0.55*rn();
+   hh=Math.max(hh,p2);ll=Math.min(ll,p2);}
+  post.push({o:oo,h:hh,l:ll,c:p2,v:Math.round(50000*(0.6+rnd()))});
+ }
+ return{pre:pre,post:post,officialStop:officialStop,officialTarget:officialTarget};
+}
+function puzIndicators(){
+ var pre=P.pre,closes=pre.map(function(b){return b.c;});
+ var chg=(closes[closes.length-1]/closes[0]-1)*100;
+ var mom=rsi(closes,14);
+ var v1=pre.slice(-10).reduce(function(s,b){return s+b.v;},0)/10;
+ var v0=pre.slice(-30,-10).reduce(function(s,b){return s+b.v;},0)/20;
+ var volTrend=v1>v0*1.15?t("volUp"):v1<v0*0.85?t("volDown"):t("volFlat");
+ var pats=detectPatterns(pre);
+ var pat=pats.length?t(PATTERNS[pats[pats.length-1].type].key):t("none");
+ return{chg:chg,mom:mom,volTrend:volTrend,pat:pat};
+}
+function renderPuzzle(){
+ var el=$("viewPuzzle");
+ var nowInfo=puzEpisodeForNow();
+ if(!P.ep){var built=buildPuzzle(nowInfo.ep,nowInfo.seed);
+  P.ep=nowInfo.ep;P.pre=built.pre;P.post=built.post;
+  P.officialStop=built.officialStop;P.officialTarget=built.officialTarget;}
+ var c=COMPANIES.filter(function(x){return x.tick===P.ep.tick;})[0];
+ var ind=puzIndicators();
+ var head='<section class="panel"><h2>'+t("puzTitle")+'</h2>'+
+  '<p class="note" style="font-size:14px">'+t("puzIntro")+'</p>'+
+  '<p class="note">'+t("resetNote")+'</p>'+
+  '<div class="kv"><span class="k">'+t("puzEp")+'</span><span class="v">'+P.ep.tick+' · '+esc(compName(c))+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("puzCat")+'</span><span class="v">'+esc(P.ep.cat[S.lang])+'</span></div>'+
+  (P.phase==="idle"
+   ? '<div class="empty" style="text-align:center;padding:34px 10px;font-size:15px">'+
+     (S.lang==="zh"?"㩒「開始謎題」先會顯示走勢圖同六項指標，5 秒計時即刻開始。":"The chart and six indicators appear when you press Start — the 5-second timer begins immediately.")+'</div>'
+   : '<canvas class="chart" id="puzChart" style="height:280px"></canvas>'+
+  '<div class="puz-ind">'+
+   '<div class="cell"><div class="lab">'+t("puzChart")+'</div><div class="val num">'+(S.lang==="zh"?"60 支K線":"60 candles")+'</div></div>'+
+   '<div class="cell"><div class="lab">'+t("puzPrice")+'</div><div class="val num">'+px(P.entry)+'</div></div>'+
+   '<div class="cell"><div class="lab">'+t("puzChange")+'</div><div class="val num '+(ind.chg>=0?"up":"down")+'">'+pct(ind.chg)+'</div></div>'+
+   '<div class="cell"><div class="lab">'+t("puzMom")+'</div><div class="val num">'+ind.mom+'</div></div>'+
+   '<div class="cell"><div class="lab">'+t("puzVol")+'</div><div class="val">'+ind.volTrend+'</div></div>'+
+   '<div class="cell"><div class="lab">'+t("puzPat")+'</div><div class="val">'+ind.pat+'</div></div>'+
+  '</div>')+'<div id="puzBody"></div></section>';
+ el.innerHTML=head;
+ renderPuzBody();
+ drawPuzzleChart();
+}
+function renderPuzBody(){
+ var body=$("puzBody");if(!body)return;
+ if(P.phase==="idle"){
+  body.innerHTML='<button class="btn primary" id="puzStartBtn" style="width:100%;min-height:52px">'+t("puzStart")+'</button>';
+  $("puzStartBtn").addEventListener("click",startPuzChoose);
+ }else if(P.phase==="choose"){
+  body.innerHTML=puzHintsHTML("puzRetryHint")+'<p><b>'+t("puzChoose")+'</b></p>'+
+   '<div class="countbar"><i id="puzCountBar" style="width:100%"></i></div>'+
+   '<div class="puz-choose"><button class="buy" id="puzBuyBtn">'+t("buy")+'</button>'+
+   '<button class="sell" id="puzSellBtn">'+t("sell")+'</button></div>'+
+   '<button class="btn small" id="puzGiveUpBtn">'+t("puzGiveUp")+'</button>';
+  $("puzBuyBtn").addEventListener("click",function(){chooseDirection("buy");});
+  $("puzSellBtn").addEventListener("click",function(){chooseDirection("sell");});
+  $("puzGiveUpBtn").addEventListener("click",function(){revealPuzzle(0,true);});
+ }else if(P.phase==="lines"){
+  var buy=P.choice==="buy";
+  body.innerHTML=puzHintsHTML("puzRetryHint")+'<p><b>'+t(buy?"buy":"sell")+'</b> · '+t("puzLines")+'</p>'+
+   '<div class="countbar"><i id="puzCountBar" style="width:100%"></i></div>'+
+   '<div class="sliderlab"><span>'+t("puzStop")+'</span><span class="num" id="puzStopVal">'+px(P.stop)+'</span></div>'+
+   '<input type="range" id="puzStopSlider" min="86" max="114" step="0.1" value="'+P.stop+'">'+
+   '<div class="sliderlab"><span>'+t("puzTarget")+'</span><span class="num" id="puzTgtVal">'+px(P.target)+'</span></div>'+
+   '<input type="range" id="puzTgtSlider" min="86" max="114" step="0.1" value="'+P.target+'">'+
+   '<div class="trademsg err" id="puzLineMsg"></div>'+
+   '<button class="btn primary" id="puzSubmitBtn" style="width:100%;min-height:52px">'+t("puzSubmit")+'</button>';
+  $("puzStopSlider").addEventListener("input",function(e){
+   P.stop=+e.target.value;$("puzStopVal").textContent=px(P.stop);drawPuzzleChart();validatePuzLines();});
+  $("puzTgtSlider").addEventListener("input",function(e){
+   P.target=+e.target.value;$("puzTgtVal").textContent=px(P.target);drawPuzzleChart();validatePuzLines();});
+  $("puzSubmitBtn").addEventListener("click",submitPuzzle);
+  validatePuzLines();
+ }else if(P.phase==="buffer"){
+  var hint=P.ep.dir==="buy"?t("puzHintBuy"):t("puzHintSell");
+  body.innerHTML=(P.wrongKind==="lines"
+    ? '<p><b>'+t("puzLinesWrong")+'</b></p>'
+    : '<p><b>'+fmt(t("puzWrong"),hint)+'</b></p>')+
+   puzHintsHTML("puzDirHintTitle")+
+   '<p class="num" id="puzBufferLab"></p>'+
+   '<button class="btn primary" id="puzRetryBtn" style="width:100%;min-height:52px" disabled>'+t("puzRetry")+'</button>'+
+   '<button class="btn small" id="puzGiveUpBtn" style="margin-top:8px">'+t("puzGiveUp")+'</button>';
+  $("puzRetryBtn").addEventListener("click",function(){
+   P.retry=true;
+   if(P.wrongKind==="lines")startPuzLines();else startPuzChoose();
+  });
+  $("puzGiveUpBtn").addEventListener("click",function(){revealPuzzle(0,true);});
+  updateBufferLab();
+ }else if(P.phase==="revealed"){
+  var s=P.score||{total:0,dir:0,stop:0,tgt:0};
+  var fin=P.post[P.post.length-1].c;
+  var hitTarget=true;
+  for(var hi=0;hi<P.post.length;hi++){
+   var hb=P.post[hi];
+   var hitT=P.ep.dir==="buy"?hb.h>=P.officialTarget:hb.l<=P.officialTarget;
+   var hitS=P.ep.dir==="buy"?hb.l<=P.officialStop:hb.h>=P.officialStop;
+   if(hitT||hitS){hitTarget=hitT;break;}
+  }
+  body.innerHTML='<div class="verdict"><span class="scorebig num">'+s.total+'</span>'+
+   '<span class="conf">'+t("puzScore")+' / 100'+(P.retry?(S.lang==="zh"?"（最高 60）":" (max 60)"):"")+'</span></div>'+
+   '<div class="kv"><span class="k">'+t("puzDirScore")+'</span><span class="v num">'+s.dir+' / 40</span></div>'+
+   '<div class="kv"><span class="k">'+t("puzStopScore")+'</span><span class="v num">'+s.stop+' / 30</span></div>'+
+   '<div class="kv"><span class="k">'+t("puzTgtScore")+'</span><span class="v num">'+s.tgt+' / 30</span></div>'+
+   '<p><b>'+(P.ep.dir==="buy"?t("puzAnswerBuy"):t("puzAnswerSell"))+'</b> · '+
+   fmt(t("puzOfficial"),px(P.officialStop),px(P.officialTarget))+'<br>'+
+   fmt(t("puzYours"),px(P.stop),px(P.target))+'<br>'+
+   fmt(t("puzFinal"),px(fin),pct(fin-100))+' · '+(hitTarget?t("puzHitTarget"):t("puzHitStop"))+'</p>'+
+   '<p class="note">'+t("puzLocked")+'</p>'+
+   '<button class="btn primary" id="puzPracticeBtn" style="width:100%;min-height:52px">'+t("puzPractice")+'</button>';
+  $("puzPracticeBtn").addEventListener("click",nextPracticePuzzle);
+ }
+ drawPuzzleChart();
+}
+function validatePuzLines(){
+ var msg=$("puzLineMsg"),btn=$("puzSubmitBtn");if(!msg||!btn)return true;
+ var ok=P.choice==="buy"?(P.target>P.entry&&P.stop<P.entry)
+                        :(P.target<P.entry&&P.stop>P.entry);
+ msg.textContent=ok?"":t(P.choice==="buy"?"puzInvalidBuy":"puzInvalidSell");
+ btn.disabled=!ok;
+ return ok;
+}
+function puzCountdown(seconds,onTimeout){
+ clearInterval(P.timer);
+ P.deadline=Date.now()+seconds*1000;
+ P.timer=setInterval(function(){
+  var left=P.deadline-Date.now();
+  var bar=$("puzCountBar");
+  if(bar)bar.style.width=Math.max(0,left/(seconds*1000)*100)+"%";
+  if(left<=0){clearInterval(P.timer);onTimeout();}
+ },80);
+}
+function startPuzChoose(){
+ P.phase="choose";P.choice=null;
+ renderPuzzle();
+ puzCountdown(5,function(){
+  if(P.phase!=="choose")return;
+  toast(t("puzTimeout"));
+  enterBuffer("dir",[{kind:"dir",rel:"timeout"}]);
+ });
+}
+function startPuzLines(){
+ P.phase="lines";
+ renderPuzzle();
+ puzCountdown(60,function(){if(P.phase==="lines")submitPuzzle();});
+}
+function chooseDirection(dir){
+ if(P.phase!=="choose")return;
+ clearInterval(P.timer);
+ P.choice=dir;
+ if(dir!==P.ep.dir){
+  enterBuffer("dir",[{kind:"dir",rel:dir==="buy"?"high":"low"}]);
+  return;
+ }
+ P.hints=[];P.wrongKind=null;
+ if(dir==="buy"){P.stop=95;P.target=108;}else{P.stop=105;P.target=92;}
+ startPuzLines();
+}
+function enterBuffer(kind,hints){
+ P.phase="buffer";P.wrongKind=kind;P.hints=hints||[];
+ P.bufferUntil=Date.now()+120000;
+ renderPuzBody();
+ clearInterval(P.timer);
+ P.timer=setInterval(function(){
+  if(P.phase!=="buffer"){clearInterval(P.timer);return;}
+  updateBufferLab();
+  if(Date.now()>=P.bufferUntil){
+   clearInterval(P.timer);
+   var b=$("puzRetryBtn");if(b)b.disabled=false;
+   var lab=$("puzBufferLab");if(lab)lab.textContent="";
+  }
+ },250);
+}
+function updateBufferLab(){
+ var lab=$("puzBufferLab");if(!lab)return;
+ var left=Math.max(0,P.bufferUntil-Date.now());
+ var m=Math.floor(left/60000),s=Math.ceil(left%60000/1000);
+ if(s===60){m++;s=0;}
+ lab.textContent=fmt(t("puzBuffer"),m+":"+(s<10?"0":"")+s);
+}
+function lineScore(yours,official){
+ var d=Math.abs(yours-official);
+ if(d<=1.5)return 30;
+ if(d>=6)return 0;
+ return Math.round(30*(1-(d-1.5)/4.5));
+}
+function submitPuzzle(){
+ if(P.phase!=="lines"||!validatePuzLines())return;
+ clearInterval(P.timer);
+ var hints=[puzLineHint("stop",P.stop,P.officialStop),
+            puzLineHint("target",P.target,P.officialTarget)];
+ if(hints.some(function(h){return h.rel!=="ok";})){
+  enterBuffer("lines",hints);
+  return;
+ }
+ P.hints=[];P.wrongKind=null;
+ var dir=40,stop=lineScore(P.stop,P.officialStop),tgt=lineScore(P.target,P.officialTarget);
+ var total=dir+stop+tgt;
+ if(P.retry)total=Math.min(60,Math.round(total*0.6));
+ revealPuzzle(total,false,{dir:dir,stop:stop,tgt:tgt});
+}
+function revealPuzzle(total,gaveUp,parts){
+ clearInterval(P.timer);
+ P.phase="revealed";P.revealed=true;
+ P.score=parts?{total:total,dir:parts.dir,stop:parts.stop,tgt:parts.tgt}
+              :{total:0,dir:0,stop:0,tgt:0};
+ if(gaveUp&&!P.choice){P.stop=95;P.target=108;}
+ renderPuzBody();
+}
+function nextPracticePuzzle(){
+ P.practiceSeq++;
+ var idx=(PUZ_EPISODES.indexOf(P.ep)+1+P.practiceSeq)%PUZ_EPISODES.length;
+ P.ep=PUZ_EPISODES[idx];
+ var built=buildPuzzle(P.ep,1000+P.practiceSeq*37+idx);
+ P.pre=built.pre;P.post=built.post;
+ P.officialStop=built.officialStop;P.officialTarget=built.officialTarget;
+ P.phase="idle";P.retry=false;P.revealed=false;P.score=null;P.choice=null;
+ P.hints=[];P.wrongKind=null;
+ renderPuzzle();
+}
+function drawPuzzleChart(){
+ var cv=$("puzChart");if(!cv)return;
+ var dpr=window.devicePixelRatio||1;
+ var W=cv.clientWidth,H=cv.clientHeight;
+ if(!W)return;
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;}
+ var ctx=cv.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,W,H);
+ var showPost=P.phase==="revealed";
+ var data=showPost?P.pre.concat(P.post):P.pre;
+ var padR=52,padB=26,padT=22,padL=8,plotW=W-padL-padR,plotH=H-padT-padB;
+ var mn=Infinity,mx=-Infinity;
+ data.forEach(function(d){mn=Math.min(mn,d.l);mx=Math.max(mx,d.h);});
+ mn=Math.min(mn,P.stop,P.target,100);mx=Math.max(mx,P.stop,P.target,100);
+ if(showPost){mn=Math.min(mn,P.officialStop);mx=Math.max(mx,P.officialTarget);}
+ var pad=(mx-mn)*0.07||1;mn-=pad;mx+=pad;
+ function X(i){return padL+i/(data.length-1)*plotW;}
+ function Y(v){return padT+(mx-v)/(mx-mn)*plotH;}
+ var grid=cssVar("--chart-grid"),muted=cssVar("--muted"),up=cssVar("--up"),
+     down=cssVar("--down"),accent=cssVar("--accent"),ink=cssVar("--ink");
+ ctx.font="11px sans-serif";ctx.textBaseline="middle";
+ for(var g=0;g<=4;g++){
+  var val=mn+(mx-mn)*g/4,y=Y(val);
+  ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+plotW,y);ctx.stroke();
+  ctx.fillStyle=muted;ctx.textAlign="left";ctx.fillText(px(val),padL+plotW+6,y);
+ }
+ var bw=Math.max(1.5,plotW/data.length*0.62);
+ data.forEach(function(d,i){
+  var col=d.c>=d.o?up:down,x=X(i);
+  if(showPost&&i>=P.pre.length)ctx.globalAlpha=0.75;
+  ctx.strokeStyle=col;ctx.fillStyle=col;
+  ctx.beginPath();ctx.moveTo(x,Y(d.h));ctx.lineTo(x,Y(d.l));ctx.stroke();
+  ctx.fillRect(x-bw/2,Y(Math.max(d.o,d.c)),bw,Math.max(1,Y(Math.min(d.o,d.c))-Y(Math.max(d.o,d.c))));
+  ctx.globalAlpha=1;
+ });
+ function hline(v,col,label,dash,rightSide){
+  ctx.strokeStyle=col;ctx.setLineDash(dash||[]);ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(padL,Y(v));ctx.lineTo(padL+plotW,Y(v));ctx.stroke();
+  ctx.setLineDash([]);ctx.fillStyle=col;
+  if(rightSide){ctx.textAlign="right";ctx.fillText(label+" "+px(v),padL+plotW-4,Y(v)+11);}
+  else{ctx.textAlign="left";ctx.fillText(label+" "+px(v),padL+4,Y(v)-9);}
+ }
+ hline(100,accent,t("puzEntry"),[6,4]);
+ if(P.phase==="lines"||P.phase==="revealed"||
+    (P.phase==="buffer"&&P.wrongKind==="lines")){
+  hline(P.stop,down,t("puzStop"));
+  hline(P.target,up,t("puzTarget"));
+ }
+ if(showPost){
+  hline(P.officialStop,muted,t("puzStop")+" ★",[2,3],true);
+  hline(P.officialTarget,muted,t("puzTarget")+" ★",[2,3],true);
+  var dx=X(P.pre.length-1);
+  ctx.strokeStyle=ink;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(dx,padT-6);ctx.lineTo(dx,padT+plotH);ctx.stroke();
+  ctx.fillStyle=ink;ctx.font="bold 12px sans-serif";
+  ctx.textAlign="right";ctx.fillText(t("puzQPart"),dx-6,12);
+  ctx.textAlign="left";ctx.fillText(t("puzAfter"),dx+6,12);
+ }
+ cv._puzY={mn:mn,mx:mx,padT:padT,plotH:plotH};
+}
+function attachPuzzleDrag(){
+ document.addEventListener("pointerdown",function(e){
+  var cv=$("puzChart");
+  if(!cv||e.target!==cv||P.phase!=="lines")return;
+  var rect=cv.getBoundingClientRect(),m=cv._puzY;if(!m)return;
+  function valAt(clientY){
+   var y=clientY-rect.top;
+   return m.mx-(y-m.padT)/m.plotH*(m.mx-m.mn);
+  }
+  var v=valAt(e.clientY);
+  var which=Math.abs(v-P.stop)<Math.abs(v-P.target)?"stop":"target";
+  function move(ev){
+   var nv=Math.max(86,Math.min(114,valAt(ev.clientY)));
+   if(which==="stop"){P.stop=nv;var s=$("puzStopSlider");if(s)s.value=nv;
+    var lab=$("puzStopVal");if(lab)lab.textContent=px(nv);}
+   else{P.target=nv;var s2=$("puzTgtSlider");if(s2)s2.value=nv;
+    var lab2=$("puzTgtVal");if(lab2)lab2.textContent=px(nv);}
+   drawPuzzleChart();validatePuzLines();
+  }
+  function upEv(){
+   document.removeEventListener("pointermove",move);
+   document.removeEventListener("pointerup",upEv);
+  }
+  document.addEventListener("pointermove",move);
+  document.addEventListener("pointerup",upEv);
+  move(e);
+ });
+}
+
+/* ================= 說明 ================= */
+function renderHelp(){
+ var el=$("viewHelp");
+ var feeRows=Object.keys(DIFFS).map(function(k){
+  var d=DIFFS[k];
+  return "<tr><td>"+d[S.lang]+"</td><td class='num'>"+(d.fee*100).toFixed(2)+"%</td>"+
+   "<td class='num'>×"+d.vol+"</td><td class='num'>×"+d.queue+"</td></tr>";
+ }).join("");
+ if(S.lang==="zh"){
+  el.innerHTML='<section class="panel help"><h2>'+t("helpTitle")+'</h2>'+
+  '<p>'+t("resetNote")+'</p>'+
+  '<h3>點玩</h3><ul>'+
+  '<li>開局有 HK$100,000 虛擬現金，市場 09:30–16:00 即時行，速度可揀暫停／1×／2×／5×／10×。</li>'+
+  '<li>㩒任何一間公司入去睇圖：折線／K線、每支 1–30 分鐘、＋／− 或雙指捏合放大、拖動平移、雙擊重設。放大後會出更密標籤、開高低收讀數同完整形態名。</li>'+
+  '<li>可以買入、賣出、沽空、補回。'+t("shortRules")+'</li>'+
+  '<li>收市後落單會排隊，下一日開市價成交；排隊買賣盤收市後繼續累積。</li>'+
+  '<li>新聞有 ▲ +ve／● Neutral／▼ -ve 標籤，可以篩選；亦可開「有新聞時自動暫停」。</li>'+
+  '<li>每日謎題每 6 小時一題：5 秒揀方向、60 秒拖止蝕／目標線；方向錯或者線位未入接受範圍，謎題未完成，會話你知太高要調低 ↓ 定太低要調高 ↑，等 2 分鐘緩衝先可低分重試，提示會帶入重試；完成後開估圖用直線分開題目同之後走勢。</li>'+
+  '<li>紅升綠跌，跟港股慣例。</li></ul>'+
+  '<h3>難度同費用</h3><table class="fees"><tr><th>難度</th><th>交易費用</th><th>波幅</th><th>排隊／資金流強度</th></tr>'+feeRows+'</table>'+
+  '<p class="note">費用最低 HK$5。夢魘難度會有突發危機事件。難度隨時可以轉，費用即時跟新難度計。</p>'+
+  '<h3>放上 Google Sites</h3><ol>'+
+  '<li>先將呢頁公開，拎到公開連結（公開之前請先確認你想俾任何人玩）。</li>'+
+  '<li>喺 Google Sites 編輯頁揀「插入 → 嵌入 → 網址」，貼上公開連結。</li>'+
+  '<li>將嵌入框拉高啲（建議至少 900px 高），手機同電腦都玩得順。</li>'+
+  '<li>每位訪客各自一局、唔儲存進度，重新整理就重置，唔會影響你自己嘅紀錄。</li></ol>'+
+  '</section>';
+ }else{
+  el.innerHTML='<section class="panel help"><h2>'+t("helpTitle")+'</h2>'+
+  '<p>'+t("resetNote")+'</p>'+
+  '<h3>How to play</h3><ul>'+
+  '<li>Start with HK$100,000 virtual cash. The market runs 09:30–16:00 at Pause/1×/2×/5×/10×.</li>'+
+  '<li>Tap a company for its chart: Line/Candles, 1–30 min candles, +/− or pinch to zoom, drag to pan, double-tap to reset. Zooming reveals denser labels, OHLC readout and full pattern names.</li>'+
+  '<li>Buy, sell, short and cover. '+t("shortRules")+'</li>'+
+  '<li>Orders placed after close queue and fill at the next open; queues keep building after close.</li>'+
+  '<li>News is labelled ▲ +ve / ● Neutral / ▼ -ve with filters; optionally auto-pause on news.</li>'+
+  '<li>Daily puzzle every 6 hours: 5s to pick a direction, 60s to drag stop/target lines; a wrong direction or a line outside the accepted range leaves the puzzle unsolved and tells you if it was too high (move lower ↓) or too low (move higher ↑), with a 2-minute buffer before a lower-score retry and the hint carried into the retry; the reveal splits question vs what happened next with a straight line.</li>'+
+  '<li>Red = up, green = down, following HK convention.</li></ul>'+
+  '<h3>Difficulty & fees</h3><table class="fees"><tr><th>Difficulty</th><th>Fee</th><th>Volatility</th><th>Queue/flow intensity</th></tr>'+feeRows+'</table>'+
+  '<p class="note">Minimum fee HK$5. Nightmare adds crisis events. Difficulty can be switched anytime; fees follow immediately.</p>'+
+  '<h3>Put it on Google Sites</h3><ol>'+
+  '<li>Publish this page and copy its public link (only publish if you want anyone to play).</li>'+
+  '<li>In Google Sites choose Insert → Embed → URL and paste the link.</li>'+
+  '<li>Make the embed tall (900px+ recommended) so it plays well on phone and desktop.</li>'+
+  '<li>Each visitor gets a fresh game with nothing saved; reloading resets. Your own records are unaffected.</li></ol>'+
+  '</section>';
+ }
+}
+
+/* ================= 收市總結 ================= */
+function showDaySummary(){
+ var eq=equity(),dayPnl=eq-S.dayStartEquity;
+ var sorted=COMPANIES.slice().sort(function(a,b){
+  return (S.comp[b.tick].price/S.comp[b.tick].prevClose)-
+         (S.comp[a.tick].price/S.comp[a.tick].prevClose);});
+ var best=sorted[0],worst=sorted[sorted.length-1];
+ function chg(c){return pct((S.comp[c.tick].price/S.comp[c.tick].prevClose-1)*100);}
+ $("modalRoot").innerHTML='<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">'+
+  '<h2>'+t("daySummary")+' · '+fmt(t("day"),S.day)+'</h2>'+
+  '<div class="kv"><span class="k">'+t("equity")+'</span><span class="v num">'+money(eq)+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("dayPnl")+'</span><span class="v num '+(dayPnl>=0?"up":"down")+'">'+(dayPnl>=0?"+":"")+money(dayPnl)+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("realizedToday")+'</span><span class="v num">'+money(S.realizedToday)+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("tradesToday")+'</span><span class="v num">'+S.tradesToday+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("bestStock")+'</span><span class="v num">'+best.tick+" "+chg(best)+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("worstStock")+'</span><span class="v num">'+worst.tick+" "+chg(worst)+'</span></div>'+
+  '<div class="btnrow"><button class="btn primary" id="modalNextDay">'+t("nextDay")+' →</button>'+
+  '<button class="btn" id="modalQueue">'+t("queueAfterClose")+'</button></div></div></div>';
+ $("modalNextDay").addEventListener("click",function(){nextDay();});
+ $("modalQueue").addEventListener("click",function(){hideModal();renderAll();});
+}
+function hideModal(){$("modalRoot").innerHTML="";}
+
+/* ================= 主迴圈與切換 ================= */
+function syncTabs(){
+ document.querySelectorAll("#tabs button").forEach(function(b){
+  b.classList.toggle("on",b.dataset.tab===S.tab);});
+ $("viewMarket").classList.toggle("hidden",S.tab!=="market");
+ $("viewPuzzle").classList.toggle("hidden",S.tab!=="puzzle");
+ $("viewHelp").classList.toggle("hidden",S.tab!=="help");
+}
+function renderAll(){
+ updateHeader();syncTabs();
+ if(S.tab==="market")renderMarket();
+ else if(S.tab==="puzzle")renderPuzzle();
+ else renderHelp();
+}
+function renderDynamic(){
+ updateHeader();
+ var eq=equity(),dayPnl=eq-S.dayStartEquity,tot=eq-100000;
+ function set(id,val,cls){var e=$(id);if(e){e.textContent=val;if(cls)e.className="val num "+cls;}}
+ set("sumEq",money(eq));set("sumCash",money(S.cash));
+ set("sumDay",(dayPnl>=0?"+":"")+money(dayPnl),dayPnl>=0?"up":"down");
+ set("sumTot",(tot>=0?"+":"")+money(tot),tot>=0?"up":"down");
+ if(S.tab!=="market")return;
+ if(S.view==="list"){
+  COMPANIES.forEach(function(c){
+   var cp=S.comp[c.tick],chg=(cp.price/cp.prevClose-1)*100;
+   var pEl=document.querySelector('[data-px="'+c.tick+'"]');
+   var cEl=document.querySelector('[data-chg="'+c.tick+'"]');
+   if(pEl)pEl.textContent=px(cp.price);
+   if(cEl){cEl.textContent=pct(chg);cEl.className="c num "+(chg>=0?"up":"down");}
+  });
+  drawSparks();
+ }else{
+  drawMainChart();updateCompanyPanels();
+ }
+}
+function secondTick(){
+ if(S.paused)return;
+ if(S.open){
+  for(var i=0;i<S.speed&&S.open;i++)tickMinute();
+ }
+ updateFlowAndQueues(); // 收市後排隊盤繼續累積
+ renderDynamic();
+}
+$("tabs").addEventListener("click",function(e){
+ var b=e.target.closest("button");if(!b)return;
+ S.tab=b.dataset.tab;renderAll();window.scrollTo(0,0);
+});
+$("langZh").addEventListener("click",function(){S.lang="zh";renderAll();});
+$("langEn").addEventListener("click",function(){S.lang="en";renderAll();});
+window.addEventListener("resize",function(){drawMainChart();drawPuzzleChart();});
+
+initCompanies();
+attachPuzzleDrag();
+renderAll();
+setInterval(secondTick,1000);
+</script>
+</body>
+</html>
