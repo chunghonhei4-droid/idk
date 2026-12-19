@@ -316,7 +316,7 @@ var I18N={
   ohlc:"開 %s · 高 %s · 低 %s · 收 %s",volLab:"成交量 %s",
   helpTitle:"點玩／點放上 Google Sites",
   foot:"虛構公司 · 虛擬資金 · 紅升綠跌（港股慣例）· 唔構成投資建議",
-  puzTitle:"每日股票謎題",puzIntro:"每 6 小時一題（跟你部機嘅日期同時間）。只睇六項指標，5 秒內決定買入定賣出，再用 60 秒拖好止蝕同目標線。",
+  puzTitle:"每日股票謎題",puzIntro:"每 6 小時一題真實歷史事件（00:00 新聞標題、06:00 訂單壓力、12:00 業績數字、18:00 危機情境）。只睇六項指標，5 秒內決定買入定賣出，再用 60 秒拖好止蝕同目標線。",
   puzStart:"開始謎題",puzChoose:"5 秒內揀：買入定賣出？",puzLines:"拖動止蝕線同目標線（或者用下面滑桿），60 秒內提交。",
   puzStop:"止蝕線",puzTarget:"目標線",puzEntry:"入場價",puzSubmit:"提交",
   puzPrice:"現價",puzChange:"升跌幅",puzMom:"動力指標",puzVol:"成交量趨勢",puzPat:"K線形態",puzChart:"走勢圖",
@@ -337,7 +337,7 @@ var I18N={
   puzPractice:"下一題（練習）",puzTimeout:"時間到，未有揀方向。",
   puzInvalidBuy:"買入嘅目標線要高過入場價，止蝕線要低過入場價。",
   puzInvalidSell:"賣出嘅目標線要低過入場價，止蝕線要高過入場價。",
-  puzCat:"類別",puzEp:"情境",puzDirScore:"方向",puzStopScore:"止蝕線",puzTgtScore:"目標線",
+  puzCat:"類別",puzEp:"真實事件",puzDate:"日期",puzHead:"當時情況",puzCats:["新聞標題 · 入門","訂單壓力 · 進階","業績數字 · 困難","危機情境 · 噩夢"],puzRealNote:"真實歷史事件，入場價正規化為 100，升跌幅為約數，只供教育，唔構成投資建議。",puzOutcome:"之後點行：",puzDirScore:"方向",puzStopScore:"止蝕線",puzTgtScore:"目標線",
   volUp:"放大",volDown:"縮小",volFlat:"平穩",
   patDoji:"十字星",patHammer:"錘頭",patShoot:"射擊之星",patBullEng:"看漲吞沒",patBearEng:"看跌吞沒",
   patMorning:"早晨之星",patEvening:"黃昏之星",pat3White:"三白兵",pat3Black:"三烏鴉",
@@ -379,7 +379,7 @@ var I18N={
   ohlc:"O %s · H %s · L %s · C %s",volLab:"Volume %s",
   helpTitle:"How to play / put it on Google Sites",
   foot:"Fictional companies · virtual funds · red = up, green = down (HK convention) · not investment advice",
-  puzTitle:"Daily stock puzzle",puzIntro:"One puzzle every 6 hours (by your device date/time). Judge from six indicators only: pick Buy or Sell within 5 seconds, then drag stop-loss and target lines within 60 seconds.",
+  puzTitle:"Daily stock puzzle",puzIntro:"A real historical episode every 6 hours (00:00 news headline, 06:00 order pressure, 12:00 earnings, 18:00 crisis). Judge from six indicators only: Buy or Sell in 5 seconds, then drag stop-loss and target lines within 60 seconds.",
   puzStart:"Start puzzle",puzChoose:"Choose in 5 seconds: Buy or Sell?",puzLines:"Drag the stop-loss and target lines (or use the sliders), submit within 60 seconds.",
   puzStop:"Stop-loss",puzTarget:"Target",puzEntry:"Entry",puzSubmit:"Submit",
   puzPrice:"Price",puzChange:"Change",puzMom:"Momentum",puzVol:"Volume trend",puzPat:"Candle pattern",puzChart:"Chart",
@@ -400,7 +400,7 @@ var I18N={
   puzPractice:"Next puzzle (practice)",puzTimeout:"Time up — no direction chosen.",
   puzInvalidBuy:"For a buy, target must be above entry and stop below entry.",
   puzInvalidSell:"For a sell, target must be below entry and stop above entry.",
-  puzCat:"Category",puzEp:"Scenario",puzDirScore:"Direction",puzStopScore:"Stop line",puzTgtScore:"Target line",
+  puzCat:"Category",puzEp:"Real episode",puzDate:"Date",puzHead:"Situation",puzCats:["News headline · Easy","Order pressure · Normal","Earnings numbers · Hard","Crisis scenario · Nightmare"],puzRealNote:"Real historical episode; entry normalised to 100 and moves are approximate. Educational only, not investment advice.",puzOutcome:"What happened next: ",puzDirScore:"Direction",puzStopScore:"Stop line",puzTgtScore:"Target line",
   volUp:"Rising",volDown:"Falling",volFlat:"Flat",
   patDoji:"Doji",patHammer:"Hammer",patShoot:"Shooting star",patBullEng:"Bullish engulfing",patBearEng:"Bearish engulfing",
   patMorning:"Morning star",patEvening:"Evening star",pat3White:"Three white soldiers",pat3Black:"Three black crows",
@@ -1311,20 +1311,7 @@ function attachChartGestures(cv){
 }
 
 /* ================= 每日謎題 ================= */
-var PUZ_EPISODES=[
- {tick:"BUBB",cat:{zh:"消費熱潮",en:"Consumer boom"},dir:"buy",trend:0.16,vol:0.9},
- {tick:"PIXL",cat:{zh:"遊戲發佈",en:"Game launch"},dir:"buy",trend:0.22,vol:1.4},
- {tick:"KITE",cat:{zh:"訂單落空",en:"Lost contract"},dir:"sell",trend:-0.18,vol:1.3},
- {tick:"TART",cat:{zh:"穩步擴張",en:"Steady expansion"},dir:"buy",trend:0.11,vol:0.7},
- {tick:"ROBO",cat:{zh:"成本急升",en:"Cost surge"},dir:"sell",trend:-0.14,vol:1.1},
- {tick:"SOLA",cat:{zh:"政策利好",en:"Policy tailwind"},dir:"buy",trend:0.19,vol:1.2},
- {tick:"PAWS",cat:{zh:"投訴風波",en:"Complaint storm"},dir:"sell",trend:-0.12,vol:0.8},
- {tick:"MOON",cat:{zh:"旅遊旺季",en:"Tourism peak"},dir:"buy",trend:0.13,vol:0.85},
- {tick:"HARB",cat:{zh:"燃油漲價",en:"Fuel price spike"},dir:"sell",trend:-0.16,vol:1.0},
- {tick:"NOOD",cat:{zh:"分店大排長龍",en:"Queues at new branch"},dir:"buy",trend:0.15,vol:0.95},
- {tick:"PIXL",cat:{zh:"延遲推出",en:"Launch delayed"},dir:"sell",trend:-0.21,vol:1.5},
- {tick:"SOLA",cat:{zh:"補貼退坡",en:"Subsidy cut"},dir:"sell",trend:-0.13,vol:1.1}
-];
+var PUZ_EPISODES=[{"cat":0,"name":"Tesla","date":"2019-11-22","dir":"sell","shape":"down","pre":-6,"post":-11,"vol":1.3,"head":{"zh":"Cybertruck 發佈，車窗玻璃即場破裂","en":"Cybertruck unveiled; its windows crack on stage"},"out":{"zh":"之後股價繼續受壓，市場質疑設計同量產。","en":"Shares stayed under pressure as the design and production were questioned."}},{"cat":0,"name":"Pfizer","date":"2020-11-09","dir":"buy","shape":"up","pre":8,"post":15,"vol":1.1,"head":{"zh":"新冠疫苗初步數據報捷","en":"COVID vaccine trial data looks highly effective"},"out":{"zh":"之後疫苗獲批並大規模接種，股價再升。","en":"Approval and mass rollout followed, lifting the stock further."}},{"cat":0,"name":"Apple","date":"2023-09-12","dir":"sell","shape":"down","pre":-2,"post":-7,"vol":0.8,"head":{"zh":"iPhone 發佈會後「賣消息」","en":"Sell-the-news after the iPhone launch event"},"out":{"zh":"之後幾日股價繼續回落。","en":"The stock kept drifting lower over the following days."}},{"cat":0,"name":"GameStop","date":"2021-01-28","dir":"sell","shape":"peak","pre":60,"post":-72,"vol":2.2,"head":{"zh":"散戶逼空推到天價，平台限制買入","en":"Retail squeeze peaks; platforms restrict buying"},"out":{"zh":"逼空瓦解，股價短時間暴跌。","en":"The squeeze unwound and the price collapsed within days."}},{"cat":0,"name":"FTSE 250","date":"2016-06-24","dir":"sell","shape":"down","pre":-8,"post":-7,"vol":1.4,"head":{"zh":"英國公投脫歐，市場震驚","en":"UK votes to leave the EU, markets stunned"},"out":{"zh":"下一個交易日英股中型股再大跌。","en":"UK mid-caps fell sharply again the next session."}},{"cat":0,"name":"S&P 500","date":"2022-06-15","dir":"buy","shape":"up","pre":3,"post":7,"vol":1.0,"head":{"zh":"聯儲局加息 0.75 厘，市場鬆一口氣","en":"Fed hikes 0.75pt; market breathes a relief rally"},"out":{"zh":"之後一星期反彈延續。","en":"The relief rally extended over the following week."}},{"cat":0,"name":"American Airlines","date":"2020-03-18","dir":"sell","shape":"down","pre":-32,"post":-28,"vol":1.8,"head":{"zh":"疫情停飛，航空股瀉不停","en":"Pandemic grounds flights; airlines keep sliding"},"out":{"zh":"之後再跌到四月低位先喘定。","en":"It fell further to an April low before stabilising."}},{"cat":0,"name":"Nvidia","date":"2023-05-25","dir":"buy","shape":"up","pre":24,"post":22,"vol":1.5,"head":{"zh":"AI 晶片訂單爆發，業績指引大超預期","en":"AI chip orders explode; guidance smashes forecasts"},"out":{"zh":"之後升勢延續，成為 AI 行情龍頭。","en":"The rally continued as it led the AI trade."}},{"cat":0,"name":"Disney","date":"2019-04-12","dir":"buy","shape":"up","pre":11,"post":6,"vol":0.9,"head":{"zh":"Disney+ 串流計劃公布","en":"Disney+ streaming plan unveiled"},"out":{"zh":"之後股價守住升幅再慢慢向上。","en":"Shares held the gain and edged higher."}},{"cat":0,"name":"Boeing","date":"2019-03-11","dir":"sell","shape":"down","pre":-12,"post":-11,"vol":1.2,"head":{"zh":"737 MAX 空難後全球停飛","en":"737 MAX grounded worldwide after crash"},"out":{"zh":"之後股價繼續受壓多月。","en":"The stock stayed under pressure for months."}},{"cat":0,"name":"Zoom","date":"2020-03-23","dir":"buy","shape":"up","pre":20,"post":34,"vol":1.6,"head":{"zh":"封城之下視像會議需求爆發","en":"Lockdowns send video-call demand soaring"},"out":{"zh":"之後股價再大幅上升。","en":"Shares surged much higher in the following months."}},{"cat":0,"name":"Alibaba","date":"2020-12-24","dir":"sell","shape":"down","pre":-13,"post":-12,"vol":1.4,"head":{"zh":"反壟斷調查展開","en":"Antitrust investigation launched"},"out":{"zh":"之後監管壓力持續，股價再跌。","en":"Regulatory pressure persisted and shares fell further."}},{"cat":0,"name":"Hang Seng Index","date":"2021-09-20","dir":"sell","shape":"down","pre":-4,"post":-8,"vol":1.2,"head":{"zh":"恒大危機拖累港股","en":"Evergrande crisis drags Hong Kong stocks"},"out":{"zh":"之後港股繼續尋底。","en":"Hong Kong stocks kept searching for a bottom."}},{"cat":0,"name":"Silicon Valley Bank","date":"2023-03-09","dir":"sell","shape":"down","pre":-60,"post":-92,"vol":2.4,"head":{"zh":"拋售債券錄巨虧，急需集資","en":"Bond-sale loss forces emergency capital raise"},"out":{"zh":"翌日被監管接管，股東幾乎全軍覆沒。","en":"Regulators seized it the next day; shareholders were nearly wiped out."}},{"cat":0,"name":"Moderna","date":"2020-05-18","dir":"sell","shape":"peak","pre":20,"post":-18,"vol":1.7,"head":{"zh":"疫苗早期數據刺激股價急升後回吐","en":"Early vaccine data spike fades"},"out":{"zh":"之後股價回落，升幅大幅收窄。","en":"Shares pulled back and gave up much of the spike."}},{"cat":0,"name":"Twitter","date":"2022-04-25","dir":"sell","shape":"peak","pre":6,"post":-16,"vol":1.1,"head":{"zh":"馬斯克收購協議達成後疑雲重重","en":"Musk buyout deal agreed, then doubts grow"},"out":{"zh":"之後收購風波令股價回落。","en":"Deal turmoil dragged the stock lower."}},{"cat":1,"name":"ViacomCBS","date":"2021-03-26","dir":"sell","shape":"down","pre":-27,"post":-32,"vol":2.0,"head":{"zh":"Archegos 爆倉，大行沽售抵押股份","en":"Archegos blow-up; banks dump pledged shares"},"out":{"zh":"強制沽售持續，股價再大跌。","en":"Forced selling continued and the stock fell further."}},{"cat":1,"name":"AMC","date":"2021-06-02","dir":"sell","shape":"peak","pre":95,"post":-55,"vol":2.3,"head":{"zh":"迷因股逼空衝上高位","en":"Meme squeeze rockets to a peak"},"out":{"zh":"之後逼空退潮，股價腰斬。","en":"The squeeze faded and the price halved."}},{"cat":1,"name":"Bed Bath & Beyond","date":"2022-08-17","dir":"sell","shape":"peak","pre":70,"post":-62,"vol":2.2,"head":{"zh":"迷因資金湧入後大股東減持","en":"Meme inflows, then a big holder sells"},"out":{"zh":"之後股價急速回落。","en":"Shares plunged back down."}},{"cat":1,"name":"ASML","date":"2023-07-19","dir":"buy","shape":"up","pre":5,"post":12,"vol":0.9,"head":{"zh":"光刻機訂單積壓創新高","en":"Lithography order backlog hits record"},"out":{"zh":"之後股價穩步上升。","en":"Shares climbed steadily afterwards."}},{"cat":1,"name":"Tesla","date":"2020-02-04","dir":"sell","shape":"peak","pre":36,"post":-31,"vol":2.0,"head":{"zh":"拋物線式急升後單日大回吐","en":"Parabolic run ends in a sharp reversal"},"out":{"zh":"之後幾日大幅回落。","en":"It dropped sharply over the next few days."}},{"cat":1,"name":"Volkswagen","date":"2008-10-28","dir":"buy","shape":"up","pre":110,"post":45,"vol":2.4,"head":{"zh":"保時捷披露持股，沽空盤被迫平倉","en":"Porsche stake disclosure forces short covering"},"out":{"zh":"逼空再推高股價，之後先回落。","en":"Covering pushed it higher before it later fell."},"path":[55.0,35.0,10.0]},{"cat":1,"name":"Beyond Meat","date":"2019-05-02","dir":"buy","shape":"up","pre":40,"post":65,"vol":1.8,"head":{"zh":"上市首日認購熱烈","en":"IPO debut draws heavy demand"},"out":{"zh":"之後升勢延續多星期。","en":"The rally ran for several more weeks."}},{"cat":1,"name":"Peloton","date":"2020-09-11","dir":"buy","shape":"up","pre":18,"post":30,"vol":1.5,"head":{"zh":"居家健身訂單排長龍","en":"Home-fitness orders queue up"},"out":{"zh":"之後股價再創新高。","en":"Shares went on to new highs."}},{"cat":1,"name":"Robinhood","date":"2021-08-04","dir":"sell","shape":"peak","pre":50,"post":-42,"vol":2.1,"head":{"zh":"上市後迷因式急升","en":"Post-IPO meme-style surge"},"out":{"zh":"之後升幅迅速蒸發。","en":"The surge quickly evaporated."}},{"cat":1,"name":"Coinbase","date":"2021-04-14","dir":"sell","shape":"down","pre":-12,"post":-30,"vol":1.6,"head":{"zh":"上市首日高開低走","en":"IPO pops then fades on debut"},"out":{"zh":"之後隨加密市場回落再跌。","en":"It fell further with the crypto pullback."}},{"cat":1,"name":"Rivian","date":"2021-11-15","dir":"buy","shape":"up","pre":35,"post":25,"vol":2.0,"head":{"zh":"電動車新股上市後買盤洶湧","en":"EV newcomer IPO draws heavy buying"},"out":{"zh":"之後先再衝高，後來先大幅回落。","en":"It pushed higher first, then fell hard later."},"path":[28.0,12.0,-30.0]},{"cat":1,"name":"Lucid","date":"2021-02-23","dir":"sell","shape":"peak","pre":40,"post":-52,"vol":2.0,"head":{"zh":"借殼上市消息刺激後急回","en":"SPAC deal spike reverses"},"out":{"zh":"之後股價大幅回落。","en":"Shares fell sharply afterwards."}},{"cat":1,"name":"Kodak","date":"2020-07-29","dir":"sell","shape":"peak","pre":300,"post":-68,"vol":2.5,"head":{"zh":"政府貸款消息令股價暴升後崩落","en":"Government-loan news spike collapses"},"out":{"zh":"之後貸款擱置，股價打回原形。","en":"The loan was shelved and the spike unwound."}},{"cat":1,"name":"Hertz","date":"2020-06-08","dir":"sell","shape":"peak","pre":120,"post":-62,"vol":2.3,"head":{"zh":"破產後散戶照炒","en":"Retail traders pile in after bankruptcy"},"out":{"zh":"之後股價大幅回落。","en":"Shares tumbled back down."}},{"cat":1,"name":"Super Micro Computer","date":"2024-02-16","dir":"sell","shape":"peak","pre":32,"post":-36,"vol":2.1,"head":{"zh":"AI 伺服器股急升後單日大跌","en":"AI server stock reverses after a vertical run"},"out":{"zh":"之後波動加劇並回落。","en":"Volatility spiked and it pulled back."}},{"cat":1,"name":"Herbalife","date":"2013-01-10","dir":"buy","shape":"up","pre":12,"post":18,"vol":1.3,"head":{"zh":"沽空大戰中大戶入市支持","en":"Big investors step in during short battle"},"out":{"zh":"之後股價繼續反彈。","en":"Shares kept rebounding."}},{"cat":2,"name":"Meta","date":"2022-02-03","dir":"sell","shape":"down","pre":-26,"post":-16,"vol":1.7,"head":{"zh":"業績差過預期，單日跌約 26%","en":"Weak results; stock plunges about 26% in a day"},"out":{"zh":"之後沽壓未止，再跌一截。","en":"Selling continued and it fell further."}},{"cat":2,"name":"Netflix","date":"2022-04-20","dir":"sell","shape":"down","pre":-35,"post":-22,"vol":1.8,"head":{"zh":"訂戶流失，單日跌約 35%","en":"Subscriber losses; stock plunges about 35%"},"out":{"zh":"之後再跌到多年低位。","en":"It sank to multi-year lows afterwards."}},{"cat":2,"name":"Nvidia","date":"2023-08-24","dir":"buy","shape":"up","pre":6,"post":14,"vol":1.2,"head":{"zh":"業績同指引再超預期","en":"Earnings and guidance beat again"},"out":{"zh":"之後股價再升。","en":"Shares rose further."}},{"cat":2,"name":"Apple","date":"2020-07-31","dir":"buy","shape":"up","pre":10,"post":16,"vol":1.0,"head":{"zh":"業績強勁並宣布拆股","en":"Strong results and a stock split announced"},"out":{"zh":"拆股前升勢延續。","en":"The run continued into the split."}},{"cat":2,"name":"Amazon","date":"2022-07-29","dir":"buy","shape":"up","pre":10,"post":8,"vol":1.0,"head":{"zh":"業績好過市場最悲觀預期","en":"Results beat the gloomiest forecasts"},"out":{"zh":"之後升幅大致守得住。","en":"Most of the gain held."}},{"cat":2,"name":"Alphabet","date":"2023-02-08","dir":"sell","shape":"down","pre":-8,"post":-12,"vol":1.1,"head":{"zh":"AI 聊天機械人示範出錯","en":"AI chatbot demo makes an error"},"out":{"zh":"之後股價繼續受壓。","en":"Shares stayed under pressure."}},{"cat":2,"name":"Snap","date":"2022-05-24","dir":"sell","shape":"down","pre":-43,"post":-20,"vol":2.0,"head":{"zh":"廣告收入警告，股價崩跌","en":"Ad-revenue warning; stock collapses"},"out":{"zh":"之後再跌，拖累社交股。","en":"It fell further, dragging social stocks."}},{"cat":2,"name":"PayPal","date":"2022-02-02","dir":"sell","shape":"down","pre":-25,"post":-16,"vol":1.6,"head":{"zh":"增長指引令人失望","en":"Growth guidance disappoints"},"out":{"zh":"之後沽壓持續。","en":"Selling pressure persisted."}},{"cat":2,"name":"Shopify","date":"2022-02-16","dir":"sell","shape":"down","pre":-16,"post":-26,"vol":1.6,"head":{"zh":"增長放緩，估值受壓","en":"Growth slows; valuation squeezed"},"out":{"zh":"之後股價繼續大跌。","en":"Shares kept falling hard."}},{"cat":2,"name":"AMD","date":"2022-10-07","dir":"sell","shape":"down","pre":-14,"post":-9,"vol":1.3,"head":{"zh":"業績預警，晶片需求轉弱","en":"Profit warning as chip demand weakens"},"out":{"zh":"之後短線再跌先企穩。","en":"It slipped further before stabilising."}},{"cat":2,"name":"Intel","date":"2024-08-02","dir":"sell","shape":"down","pre":-26,"post":-11,"vol":1.7,"head":{"zh":"業績差兼暫停派息","en":"Weak results and dividend suspended"},"out":{"zh":"之後股價再尋底。","en":"Shares searched for a bottom afterwards."}},{"cat":2,"name":"Disney","date":"2022-11-09","dir":"sell","shape":"down","pre":-13,"post":-9,"vol":1.2,"head":{"zh":"串流業務虧損擴大","en":"Streaming losses widen"},"out":{"zh":"之後股價繼續弱勢。","en":"Weakness continued."}},{"cat":2,"name":"Tesla","date":"2024-01-25","dir":"sell","shape":"down","pre":-12,"post":-16,"vol":1.4,"head":{"zh":"增長警告令市場失望","en":"Growth warning disappoints investors"},"out":{"zh":"之後跌勢延續。","en":"The slide continued."}},{"cat":2,"name":"Microsoft","date":"2023-01-25","dir":"buy","shape":"up","pre":4,"post":11,"vol":0.8,"head":{"zh":"雲業務增長穩健","en":"Cloud growth holds up"},"out":{"zh":"之後股價穩步上升。","en":"Shares climbed steadily."}},{"cat":2,"name":"Cisco","date":"2000-03-27","dir":"sell","shape":"peak","pre":25,"post":-42,"vol":1.5,"head":{"zh":"科網泡沫頂峰，估值極高","en":"Dot-com peak with extreme valuation"},"out":{"zh":"泡沫爆破後股價大跌。","en":"It crashed as the bubble burst."}},{"cat":2,"name":"Biogen","date":"2021-06-07","dir":"sell","shape":"peak","pre":38,"post":-24,"vol":1.9,"head":{"zh":"阿茲海默藥獲批，股價急升後回吐","en":"Alzheimer's drug approval spike fades"},"out":{"zh":"爭議之下股價逐步回落。","en":"Controversy pulled shares back down."}},{"cat":3,"name":"S&P 500","date":"2008-09-15","dir":"sell","shape":"down","pre":-5,"post":-26,"vol":1.8,"head":{"zh":"雷曼破產，金融危機爆發","en":"Lehman fails; financial crisis erupts"},"out":{"zh":"之後市場再大跌多星期。","en":"Markets fell much further over following weeks."}},{"cat":3,"name":"Dow Jones","date":"1987-10-20","dir":"buy","shape":"V","pre":-22,"post":11,"vol":2.2,"head":{"zh":"黑色星期一暴跌後反彈","en":"Rebound after Black Monday crash"},"out":{"zh":"之後反彈延續，恐慌逐步消退。","en":"The rebound extended as panic eased."}},{"cat":3,"name":"S&P 500","date":"2010-05-06","dir":"buy","shape":"V","pre":-9,"post":5,"vol":2.0,"head":{"zh":"閃電崩盤後迅速收復","en":"Flash crash swiftly retraced"},"out":{"zh":"之後市況大致穩定落嚟。","en":"Markets broadly stabilised."}},{"cat":3,"name":"CSI 300","date":"2016-01-07","dir":"sell","shape":"down","pre":-7,"post":-11,"vol":1.8,"head":{"zh":"熔斷機制觸發，A股急跌","en":"Circuit breaker triggers; A-shares plunge"},"out":{"zh":"之後跌勢延續。","en":"The slide continued."}},{"cat":3,"name":"S&P 500","date":"2020-03-23","dir":"buy","shape":"V","pre":-34,"post":21,"vol":2.1,"head":{"zh":"疫情崩盤見底，聯儲局大舉救市","en":"Pandemic crash bottoms; Fed unleashes support"},"out":{"zh":"之後強勁反彈。","en":"A powerful rebound followed."}},{"cat":3,"name":"Nikkei 225","date":"2024-08-05","dir":"buy","shape":"V","pre":-12,"post":12,"vol":2.0,"head":{"zh":"日股單日暴跌後反彈","en":"Nikkei plunges, then rebounds"},"out":{"zh":"翌日大幅反彈，之後收復失地。","en":"It rebounded sharply the next day and recovered."}},{"cat":3,"name":"First Republic Bank","date":"2023-04-25","dir":"sell","shape":"down","pre":-40,"post":-88,"vol":2.3,"head":{"zh":"存款流失，銀行危機蔓延","en":"Deposit flight as bank crisis spreads"},"out":{"zh":"幾日後被接管出售。","en":"It was seized and sold days later."}},{"cat":3,"name":"Credit Suisse","date":"2023-03-15","dir":"sell","shape":"down","pre":-24,"post":-68,"vol":2.0,"head":{"zh":"大股東拒絕注資，信心崩潰","en":"Major backer refuses more capital; confidence collapses"},"out":{"zh":"週末被瑞銀收購，股價大跌。","en":"UBS takeover followed; shares plunged."}},{"cat":3,"name":"Nasdaq","date":"2000-04-14","dir":"sell","shape":"down","pre":-25,"post":-32,"vol":1.9,"head":{"zh":"科網泡沫爆破","en":"Dot-com bubble bursts"},"out":{"zh":"之後跌勢延續多月。","en":"The decline ran for months."}},{"cat":3,"name":"AIG","date":"2008-09-16","dir":"sell","shape":"down","pre":-60,"post":-48,"vol":2.4,"head":{"zh":"政府救助但股東被大幅攤薄","en":"Government rescue heavily dilutes shareholders"},"out":{"zh":"之後股價繼續低迷。","en":"Shares stayed depressed."}},{"cat":3,"name":"Euro Stoxx 50","date":"2011-08-08","dir":"sell","shape":"down","pre":-15,"post":-14,"vol":1.7,"head":{"zh":"歐債危機升級","en":"Euro debt crisis escalates"},"out":{"zh":"之後歐股繼續尋底。","en":"European stocks kept falling."}},{"cat":3,"name":"S&P 500","date":"2013-06-20","dir":"sell","shape":"down","pre":-3,"post":-6,"vol":1.0,"head":{"zh":"縮減買債言論觸發拋售","en":"Taper talk triggers a sell-off"},"out":{"zh":"之後再跌幾日先企穩。","en":"It fell for a few more days before stabilising."}},{"cat":3,"name":"S&P 500","date":"2015-08-24","dir":"sell","shape":"down","pre":-8,"post":-7,"vol":1.6,"head":{"zh":"人民幣貶值觸發全球拋售","en":"Yuan devaluation sparks global sell-off"},"out":{"zh":"之後波動持續並再探低位。","en":"Volatility persisted with another dip."}},{"cat":3,"name":"GBP/USD","date":"2016-10-07","dir":"buy","shape":"V","pre":-6,"post":4,"vol":1.7,"head":{"zh":"英鎊閃崩後收復","en":"Sterling flash crash retraces"},"out":{"zh":"之後英鎊大致穩定。","en":"Sterling broadly stabilised."}},{"cat":3,"name":"S&P 500","date":"2020-02-28","dir":"sell","shape":"down","pre":-12,"post":-24,"vol":1.9,"head":{"zh":"疫情擴散，美股急跌","en":"Virus spreads; US stocks slide"},"out":{"zh":"之後跌勢加劇到三月。","en":"Falls intensified into March."}},{"cat":3,"name":"Brent Crude","date":"2022-02-24","dir":"buy","shape":"up","pre":8,"post":16,"vol":1.6,"head":{"zh":"俄烏戰爭爆發，油價急升","en":"Ukraine invasion sends oil higher"},"out":{"zh":"之後油價再衝高。","en":"Oil pushed higher afterwards."}}];
 var P={phase:"idle",ep:null,pre:[],post:[],entry:100,choice:null,
  stop:95,target:108,officialStop:95,officialTarget:108,
  timer:null,deadline:0,bufferUntil:0,retry:false,score:null,practiceSeq:0,revealed:false,
@@ -1357,35 +1344,45 @@ function puzEpisodeForNow(){
  var now=new Date();
  var quarter=Math.floor(now.getHours()/6);
  var seed=now.getFullYear()*10000+(now.getMonth()+1)*100+now.getDate();
- var idx=(seed*4+quarter)%PUZ_EPISODES.length;
- return{ep:PUZ_EPISODES[idx],seed:seed*10+quarter};
+ var pool=PUZ_EPISODES.filter(function(e){return e.cat===quarter;});
+ var dayNum=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
+ var ep=pool[((dayNum%pool.length)+pool.length)%pool.length];
+ return{ep:ep,seed:seed*10+quarter};
 }
 function buildPuzzle(ep,seed){
  var rnd=seeded(seed*7919+13);
  function rn(){var u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();
   return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
  var dirSign=ep.dir==="buy"?1:-1;
- var price=100,pre=[];
- for(var i=0;i<60;i++){
-  var o=price,h=o,l=o;
-  var drift=dirSign*Math.abs(ep.trend)*0.7/60+(i>=45?dirSign*0.0016:0);
-  for(var k=0;k<4;k++){price*=Math.exp(drift/4+ep.vol*0.0035*rn());
-   h=Math.max(h,price);l=Math.min(l,price);}
-  var volBase=40000*(1+i/45*(dirSign>0?1.1:1.3))*(0.6+rnd()*0.9);
-  pre.push({o:o,h:h,l:l,c:price,v:Math.round(volBase)});
+ // 題目段：跟真實事件形狀（升／跌／V形反彈／見頂回落），入場正規化為 100，幅度為約數
+ var startP=100/(1+ep.pre/100),pts;
+ if(ep.shape==="V")pts=[startP,(startP+100)/2,Math.min(93,100-Math.abs(ep.pre)*0.32),96.5,100];
+ else if(ep.shape==="peak")pts=[startP,(startP+104)/2,Math.max(108,100+Math.abs(ep.pre)*0.32),104,100];
+ else pts=[startP,startP+(100-startP)*0.3,startP+(100-startP)*0.55,startP+(100-startP)*0.8,100];
+ function interp(pts,n){
+  var out=[];
+  for(var i=0;i<n;i++){
+   var x=i/(n-1)*(pts.length-1),j=Math.min(pts.length-2,Math.floor(x)),f=x-j;
+   var sm=(1-Math.cos(f*Math.PI))/2;
+   out.push(pts[j]+(pts[j+1]-pts[j])*sm);
+  }
+  return out;
  }
- // 尾段三支K線同答案方向對齊，令形態指標可推論
- for(var s2=57;s2<60;s2++){
-  var b0=pre[s2],step=dirSign*0.009;
-  b0.c=b0.o*(1+step);
-  b0.h=Math.max(b0.o,b0.c)*1.0015;
-  b0.l=Math.min(b0.o,b0.c)*0.9985;
-  if(s2<59)pre[s2+1].o=b0.c;
+ var closes=interp(pts,60);
+ for(var i=1;i<59;i++)closes[i]*=Math.exp(ep.vol*0.0028*rn());
+ // 最後 8 支同答案方向對齊，令動力指標可推論（決定點喺初步反應之後）
+ var step=Math.max(0.28,ep.vol*0.22);
+ for(var k2=52;k2<60;k2++)closes[k2]=100-dirSign*(59-k2)*step;
+ closes[59]=100;
+ var pre=[],prev=closes[0];
+ for(var i2=0;i2<60;i2++){
+  var o=prev,c=closes[i2];
+  var h=Math.max(o,c)*(1+ep.vol*0.0016*Math.abs(rn()));
+  var l=Math.min(o,c)*(1-ep.vol*0.0016*Math.abs(rn()));
+  var volBase=40000*(0.65+i2/38)*(0.65+rnd()*0.8);
+  pre.push({o:o,h:h,l:l,c:c,v:Math.round(volBase)});
+  prev=c;
  }
- price=pre[59].c;
- // 入場價定格為 100，成段按比例縮放，指標方向不變
- var scale=100/pre[pre.length-1].c;
- pre=pre.map(function(b){return{o:b.o*scale,h:b.h*scale,l:b.l*scale,c:b.c*scale,v:b.v};});
  var recent=pre.slice(-8);
  var sup=Math.min.apply(null,recent.map(function(b){return b.l;}));
  var res=Math.max.apply(null,recent.map(function(b){return b.h;}));
@@ -1397,15 +1394,19 @@ function buildPuzzle(ep,seed){
   officialStop=Math.min(110,Math.max(102.5,res+0.6));
   officialTarget=Math.max(86,Math.min(95.5,sup-3.5));
  }
- // 之後走勢：先到官方目標，再回吐少少
- var post=[],p2=100;
- var goal=officialTarget+(ep.dir==="buy"?1.2:-1.2);
- for(var j=0;j<40;j++){
-  var oo=p2,hh=oo,ll=oo;
-  var pull=(goal-p2)*0.085;
-  for(var k2=0;k2<4;k2++){p2+=pull/4+ep.vol*0.55*rn();
-   hh=Math.max(hh,p2);ll=Math.min(ll,p2);}
-  post.push({o:oo,h:hh,l:ll,c:p2,v:Math.round(50000*(0.6+rnd()))});
+ // 之後走勢：跟真實方向同約數幅度，先到官方目標
+ var postPts=ep.path?[0].concat(ep.path):[0,ep.post*0.32,ep.post*0.68,ep.post*0.9,ep.post];
+ var postCloses=interp(postPts.map(function(x){return 100+x;}),40);
+ for(var j2=1;j2<39;j2++)postCloses[j2]+=ep.vol*0.32*rn();
+ for(var m=0;m<10;m++)postCloses[m]=100+dirSign*(m+1)*Math.max(0.55,Math.abs(officialTarget-100)/7);
+ postCloses[39]=100+(ep.path?ep.path[ep.path.length-1]:ep.post);
+ var post=[],pPrev=100;
+ for(var j3=0;j3<40;j3++){
+  var oo=pPrev,cc=postCloses[j3];
+  post.push({o:oo,h:Math.max(oo,cc)*(1+ep.vol*0.0016*Math.abs(rn())),
+   l:Math.min(oo,cc)*(1-ep.vol*0.0016*Math.abs(rn())),c:cc,
+   v:Math.round(52000*(0.6+rnd()))});
+  pPrev=cc;
  }
  return{pre:pre,post:post,officialStop:officialStop,officialTarget:officialTarget};
 }
@@ -1426,13 +1427,14 @@ function renderPuzzle(){
  if(!P.ep){var built=buildPuzzle(nowInfo.ep,nowInfo.seed);
   P.ep=nowInfo.ep;P.pre=built.pre;P.post=built.post;
   P.officialStop=built.officialStop;P.officialTarget=built.officialTarget;}
- var c=COMPANIES.filter(function(x){return x.tick===P.ep.tick;})[0];
  var ind=puzIndicators();
  var head='<section class="panel"><h2>'+t("puzTitle")+'</h2>'+
   '<p class="note" style="font-size:14px">'+t("puzIntro")+'</p>'+
   '<p class="note">'+t("resetNote")+'</p>'+
-  '<div class="kv"><span class="k">'+t("puzEp")+'</span><span class="v">'+P.ep.tick+' · '+esc(compName(c))+'</span></div>'+
-  '<div class="kv"><span class="k">'+t("puzCat")+'</span><span class="v">'+esc(P.ep.cat[S.lang])+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("puzEp")+'</span><span class="v">'+esc(P.ep.name)+' · '+P.ep.date+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("puzCat")+'</span><span class="v">'+esc(t("puzCats")[P.ep.cat])+'</span></div>'+
+  '<div class="kv"><span class="k">'+t("puzHead")+'</span><span class="v">'+esc(P.ep.head[S.lang])+'</span></div>'+
+  '<p class="note">'+t("puzRealNote")+'</p>'+
   (P.phase==="idle"
    ? '<div class="empty" style="text-align:center;padding:34px 10px;font-size:15px">'+
      (S.lang==="zh"?"㩒「開始謎題」先會顯示走勢圖同六項指標，5 秒計時即刻開始。":"The chart and six indicators appear when you press Start — the 5-second timer begins immediately.")+'</div>'
@@ -1513,6 +1515,8 @@ function renderPuzBody(){
    fmt(t("puzOfficial"),px(P.officialStop),px(P.officialTarget))+'<br>'+
    fmt(t("puzYours"),px(P.stop),px(P.target))+'<br>'+
    fmt(t("puzFinal"),px(fin),pct(fin-100))+' · '+(hitTarget?t("puzHitTarget"):t("puzHitStop"))+'</p>'+
+   '<p><b>'+t("puzOutcome")+'</b>'+esc(P.ep.out[S.lang])+'</p>'+
+   '<p class="note">'+t("puzRealNote")+'</p>'+
    '<p class="note">'+t("puzLocked")+'</p>'+
    '<button class="btn primary" id="puzPracticeBtn" style="width:100%;min-height:52px">'+t("puzPractice")+'</button>';
   $("puzPracticeBtn").addEventListener("click",nextPracticePuzzle);
@@ -1616,8 +1620,9 @@ function revealPuzzle(total,gaveUp,parts){
 }
 function nextPracticePuzzle(){
  P.practiceSeq++;
- var idx=(PUZ_EPISODES.indexOf(P.ep)+1+P.practiceSeq)%PUZ_EPISODES.length;
- P.ep=PUZ_EPISODES[idx];
+ var pool=PUZ_EPISODES.filter(function(e){return e.cat===P.ep.cat;});
+ var idx=(pool.indexOf(P.ep)+1)%pool.length;
+ P.ep=pool[idx];
  var built=buildPuzzle(P.ep,1000+P.practiceSeq*37+idx);
  P.pre=built.pre;P.post=built.post;
  P.officialStop=built.officialStop;P.officialTarget=built.officialTarget;
@@ -1731,7 +1736,7 @@ function renderHelp(){
   '<li>可以買入、賣出、沽空、補回。'+t("shortRules")+'</li>'+
   '<li>收市後落單會排隊，下一日開市價成交；排隊買賣盤收市後繼續累積。</li>'+
   '<li>新聞有 ▲ +ve／● Neutral／▼ -ve 標籤，可以篩選；亦可開「有新聞時自動暫停」。</li>'+
-  '<li>每日謎題每 6 小時一題：5 秒揀方向、60 秒拖止蝕／目標線；方向錯或者線位未入接受範圍，謎題未完成，會話你知太高要調低 ↓ 定太低要調高 ↑，等 2 分鐘緩衝先可低分重試，提示會帶入重試；完成後開估圖用直線分開題目同之後走勢。</li>'+
+  '<li>每日謎題每 6 小時一題真實歷史事件（64 題：新聞標題／訂單壓力／業績數字／危機情境各 16 題，入場價正規化為 100、升跌幅為約數）：5 秒揀方向、60 秒拖止蝕／目標線；方向錯或者線位未入接受範圍，謎題未完成，會話你知太高要調低 ↓ 定太低要調高 ↑，等 2 分鐘緩衝先可低分重試，提示會帶入重試；完成後開估圖用直線分開題目同之後走勢。</li>'+
   '<li>紅升綠跌，跟港股慣例。</li></ul>'+
   '<h3>難度同費用</h3><table class="fees"><tr><th>難度</th><th>交易費用</th><th>波幅</th><th>排隊／資金流強度</th></tr>'+feeRows+'</table>'+
   '<p class="note">費用最低 HK$5。夢魘難度會有突發危機事件。難度隨時可以轉，費用即時跟新難度計。</p>'+
@@ -1750,7 +1755,7 @@ function renderHelp(){
   '<li>Buy, sell, short and cover. '+t("shortRules")+'</li>'+
   '<li>Orders placed after close queue and fill at the next open; queues keep building after close.</li>'+
   '<li>News is labelled ▲ +ve / ● Neutral / ▼ -ve with filters; optionally auto-pause on news.</li>'+
-  '<li>Daily puzzle every 6 hours: 5s to pick a direction, 60s to drag stop/target lines; a wrong direction or a line outside the accepted range leaves the puzzle unsolved and tells you if it was too high (move lower ↓) or too low (move higher ↑), with a 2-minute buffer before a lower-score retry and the hint carried into the retry; the reveal splits question vs what happened next with a straight line.</li>'+
+  '<li>Daily puzzle: a real historical episode every 6 hours (64 episodes — 16 each of news headline / order pressure / earnings / crisis; entry normalised to 100, moves approximate): 5s to pick a direction, 60s to drag stop/target lines; a wrong direction or a line outside the accepted range leaves the puzzle unsolved and tells you if it was too high (move lower ↓) or too low (move higher ↑), with a 2-minute buffer before a lower-score retry and the hint carried into the retry; the reveal splits question vs what happened next with a straight line.</li>'+
   '<li>Red = up, green = down, following HK convention.</li></ul>'+
   '<h3>Difficulty & fees</h3><table class="fees"><tr><th>Difficulty</th><th>Fee</th><th>Volatility</th><th>Queue/flow intensity</th></tr>'+feeRows+'</table>'+
   '<p class="note">Minimum fee HK$5. Nightmare adds crisis events. Difficulty can be switched anytime; fees follow immediately.</p>'+
